@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SteelFlow Pro" />
+  <meta name="description" content="Offline-ready Android PWA for steel furniture production coordination, 8-stage job tracking, raw material stock control, GST purchase orders, and 1D pipe cut-list optimization." />
+  <title>SteelFlow Pro — Production Coordinator</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --card-elevated: #263449;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dim: rgba(56, 189, 248, 0.15);
+      --primary-ink: #082f49;
+      --accent: #f59e0b;
+      --accent-dim: rgba(245, 158, 11, 0.16);
+      --ok: #10b981;
+      --ok-dim: rgba(16, 185, 129, 0.16);
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-dim: rgba(239, 68, 68, 0.16);
+      --purple: #a78bfa;
+      --purple-dim: rgba(167, 139, 250, 0.16);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --nav-bg: rgba(15, 23, 42, 0.94);
+      --input-bg: #0f172a;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --card-elevated: #f8fafc;
+      --border: rgba(15, 23, 42, 0.11);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #0284c7;
+      --primary-dim: rgba(2, 132, 199, 0.12);
+      --primary-ink: #ffffff;
+      --accent: #d97706;
+      --accent-dim: rgba(217, 119, 6, 0.12);
+      --ok: #059669;
+      --ok-dim: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-dim: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-dim: rgba(220, 38, 38, 0.12);
+      --purple: #7c3aed;
+      --purple-dim: rgba(124, 58, 237, 0.12);
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      --nav-bg: rgba(255, 255, 255, 0.96);
+      --input-bg: #f8fafc;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      font-size: 14px; line-height: 1.45;
+      overscroll-behavior-y: contain;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex; min-height: 100vh; width: 100%;
+    }
+
+    /* Desktop Left Rail */
+    .side-rail {
+      display: none;
+      width: 240px; flex-shrink: 0;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 20px 14px; flex-direction: column; gap: 8px;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .side-brand {
+      display: flex; align-items: center; gap: 11px; padding: 6px 8px 18px;
+      border-bottom: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, #0ea5e9, #0f172a);
+      display: grid; place-items: center; border: 1px solid rgba(56,189,248,0.4);
+      overflow: hidden;
+    }
+    .brand-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-title { font-weight: 800; font-size: 16px; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); }
+
+    .rail-btn {
+      display: flex; align-items: center; gap: 12px;
+      width: 100%; padding: 12px 14px; border: none; border-radius: 14px;
+      background: transparent; color: var(--text-muted);
+      font-size: 14px; font-weight: 600; cursor: pointer; text-align: left;
+      transition: all 0.18s ease;
+    }
+    .rail-btn:hover { background: var(--primary-dim); color: var(--text); }
+    .rail-btn.active { background: var(--primary-dim); color: var(--primary); }
+    .rail-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+    /* Main Content Area */
+    .main-wrap {
+      flex: 1; display: flex; flex-direction: column; min-width: 0;
+      padding-bottom: calc(78px + var(--safe-bottom));
+    }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-title-wrap { min-width: 0; }
+    .topbar-title { font-size: 17px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-sub { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .status-dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .status-dot.offline { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); display: grid; place-items: center;
+      cursor: pointer; transition: transform 0.12s, background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn svg { width: 19px; height: 19px; }
+
+    .install-pill {
+      display: none; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px; border: none;
+      background: var(--primary); color: var(--primary-ink);
+      font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .install-pill.show { display: inline-flex; }
+
+    /* View Container */
+    .view-container {
+      padding: 16px; max-width: 1180px; width: 100%; margin: 0 auto;
+    }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Bottom Navigation (Mobile) */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(6px + var(--safe-bottom));
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav-item {
+      border: none; background: transparent; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 6px 2px; border-radius: 12px; cursor: pointer;
+      font-size: 11px; font-weight: 600; position: relative;
+    }
+    .nav-item .nav-pill {
+      width: 52px; height: 28px; border-radius: 999px;
+      display: grid; place-items: center; transition: background 0.18s;
+    }
+    .nav-item svg { width: 20px; height: 20px; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item.active .nav-pill { background: var(--primary-dim); }
+    .nav-badge {
+      position: absolute; top: 3px; right: calc(50% - 22px);
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+      background: var(--danger); color: #fff; font-size: 10px; font-weight: 800;
+      display: grid; place-items: center;
+    }
+
+    /* Typography & Layout Helpers */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin: 18px 0 10px;
+    }
+    .section-head:first-child { margin-top: 0; }
+    .section-title { font-size: 15px; font-weight: 800; letter-spacing: -0.1px; }
+    .muted { color: var(--text-muted); }
+    .small { font-size: 12px; }
+    .xs { font-size: 11px; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Grids */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .cards-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 14px;
+      cursor: pointer; transition: transform 0.14s, border-color 0.14s;
+      position: relative; overflow: hidden;
+    }
+    .kpi-card:active { transform: scale(0.98); }
+    .kpi-card:hover { border-color: var(--primary); }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kpi-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      display: grid; place-items: center;
+    }
+    .kpi-icon svg { width: 18px; height: 18px; }
+    .kpi-val { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; margin-top: 6px; font-weight: 600; }
+
+    /* Chips & Badges */
+    .chip-row {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--card);
+      color: var(--text-muted); padding: 7px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip.active {
+      background: var(--primary-dim); border-color: var(--primary); color: var(--primary);
+    }
+    .chip.danger.active {
+      background: var(--danger-dim); border-color: var(--danger); color: var(--danger);
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-dim); color: var(--ok); }
+    .badge-warn { background: var(--warn-dim); color: var(--warn); }
+    .badge-danger { background: var(--danger-dim); color: var(--danger); }
+    .badge-primary { background: var(--primary-dim); color: var(--primary); }
+    .badge-purple { background: var(--purple-dim); color: var(--purple); }
+    .badge-neutral { background: rgba(148,163,184,0.16); color: var(--text-muted); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 11px; border: 1px solid transparent;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: transform 0.12s, opacity 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn svg { width: 16px; height: 16px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn-primary { background: var(--primary); color: var(--primary-ink); }
+    .btn-accent { background: var(--accent); color: #1e1b18; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-danger { background: var(--danger-dim); color: var(--danger); border-color: rgba(239,68,68,0.28); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-soft { background: var(--primary-dim); color: var(--primary); }
+    .btn-wa { background: #16a34a; color: #ffffff; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+    /* Inputs */
+    .search-bar {
+      display: flex; gap: 8px; margin-bottom: 10px; align-items: center;
+    }
+    .input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--input-bg);
+      color: var(--text); font-size: 14px; font-family: inherit;
+      outline: none; transition: border-color 0.15s;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .form-group { margin-bottom: 11px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    /* Progress & Pipeline Stepper */
+    .prog-track {
+      height: 7px; border-radius: 999px; background: rgba(148,163,184,0.18);
+      overflow: hidden; width: 100%;
+    }
+    .prog-fill { height: 100%; border-radius: 999px; background: var(--primary); transition: width 0.25s ease; }
+    .prog-fill.ok { background: var(--ok); }
+    .prog-fill.warn { background: var(--warn); }
+    .prog-fill.danger { background: var(--danger); }
+
+    .stepper {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; margin: 10px 0 6px;
+    }
+    .step-seg {
+      height: 5px; border-radius: 999px; background: rgba(148,163,184,0.2);
+    }
+    .step-seg.done { background: var(--ok); }
+    .step-seg.current { background: var(--primary); }
+
+    /* Segmented Subtabs */
+    .subtabs {
+      display: flex; gap: 6px; background: var(--surface);
+      padding: 4px; border-radius: 14px; border: 1px solid var(--border);
+      margin-bottom: 12px; overflow-x: auto;
+    }
+    .subtab {
+      flex: 1; min-width: max-content; border: none; background: transparent;
+      color: var(--text-muted); padding: 8px 12px; border-radius: 10px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .subtab.active { background: var(--primary-dim); color: var(--primary); }
+
+    /* Charts */
+    .bar-row { display: grid; grid-template-columns: 118px 1fr 34px; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+    .bar-label { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+    .bar-track { height: 10px; background: rgba(148,163,184,0.14); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.3s; }
+    .bar-num { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* List Items */
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .list-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .list-row:first-child { padding-top: 0; }
+
+    /* Cut-List Visual Bar */
+    .cut-bar-wrap { margin-bottom: 12px; }
+    .cut-bar-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .cut-bar {
+      display: flex; height: 30px; width: 100%; border-radius: 8px; overflow: hidden;
+      background: rgba(148,163,184,0.18); border: 1px solid var(--border);
+    }
+    .cut-seg {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; color: #0b1120; overflow: hidden;
+      white-space: nowrap; border-right: 1px solid rgba(15,23,42,0.55);
+      padding: 0 3px;
+    }
+    .cut-waste {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: var(--text-muted);
+      background: repeating-linear-gradient(45deg, rgba(148,163,184,0.08), rgba(148,163,184,0.08) 6px, rgba(148,163,184,0.18) 6px, rgba(148,163,184,0.18) 12px);
+      overflow: hidden; white-space: nowrap;
+    }
+
+    /* Checklist item */
+    .check-item {
+      display: flex; align-items: center; gap: 11px; padding: 11px 12px;
+      border-radius: 12px; background: var(--card-elevated); border: 1px solid var(--border);
+      margin-bottom: 8px; cursor: pointer;
+    }
+    .check-box {
+      width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+      border: 2px solid var(--text-muted); display: grid; place-items: center;
+      transition: all 0.15s;
+    }
+    .check-item.done .check-box { background: var(--ok); border-color: var(--ok); color: #052e16; }
+    .check-item.done .check-text { text-decoration: line-through; color: var(--text-muted); }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; animation: fadeBg 0.16s ease; }
+    @keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
+    .modal-sheet {
+      width: 100%; max-width: 600px; max-height: 90vh;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 22px 22px 0 0; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+      animation: slideUp 0.2s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(24px); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
+    .modal-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; }
+    .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px;
+      background: var(--surface);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(84px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a; color: #f8fafc; border: 1px solid var(--primary);
+      padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 200;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Print PO Slip */
+    #printSlipArea { display: none; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .app-shell, .modal-backdrop, .toast { display: none !important; }
+      #printSlipArea {
+        display: block !important; padding: 20px; color: #111;
+        font-family: Arial, sans-serif; font-size: 13px;
+      }
+      .po-slip-table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+      .po-slip-table th, .po-slip-table td { border: 1px solid #444; padding: 7px 8px; text-align: left; }
+      .po-slip-table th { background: #f1f5f9; }
+    }
+
+    /* Desktop Responsive */
+    @media (min-width: 900px) {
+      .side-rail { display: flex; }
+      .bottom-nav { display: none; }
+      .main-wrap { padding-bottom: 24px; }
+      .topbar-mobile-logo { display: none; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .two-col { grid-template-columns: 1.15fr 0.85fr; }
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+      .modal-backdrop { align-items: center; padding: 20px; }
+      .modal-sheet { border-radius: 20px; max-height: 86vh; }
+      .toast { bottom: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="side-rail">
+    <div class="side-brand">
+      <div class="brand-logo"><img src="./icons/icon-192.png" alt="SF" onerror="this.style.display='none'" /></div>
+      <div>
+        <div class="brand-title">SteelFlow Pro</div>
+        <div class="brand-sub">Production Coordinator</div>
+      </div>
+    </div>
+    <button class="rail-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      Dashboard
+    </button>
+    <button class="rail-btn" data-tab="jobs" onclick="switchTab('jobs')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      Jobs Pipeline
+    </button>
+    <button class="rail-btn" data-tab="stock" onclick="switchTab('stock')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      Raw Stock
+    </button>
+    <button class="rail-btn" data-tab="orders" onclick="switchTab('orders')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      Orders & Vendors
+    </button>
+    <button class="rail-btn" data-tab="toolkit" onclick="switchTab('toolkit')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Floor Toolkit
+    </button>
+    <div style="margin-top:auto; padding:12px 10px; border-top:1px solid var(--border); font-size:11px; color:var(--text-muted);">
+      <div id="railPwaStatus">Offline-Ready PWA</div>
+      <div style="margin-top:4px;">Local Device Storage</div>
+    </div>
+  </aside>
+
+  <!-- Main Column -->
+  <div class="main-wrap">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo topbar-mobile-logo" style="width:34px;height:34px;">
+          <img src="./icons/icon-192.png" alt="SF" onerror="this.style.display='none'" />
+        </div>
+        <div class="topbar-title-wrap">
+          <div class="topbar-title" id="topbarTitle">Dashboard</div>
+          <div class="topbar-sub">
+            <span class="status-dot online" id="netDot"></span>
+            <span id="netLabel">Online · Offline Ready</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="install-pill" id="installBtn" onclick="triggerInstall()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Install App
+        </button>
+        <button class="icon-btn" title="Toggle Theme" onclick="toggleTheme()" id="themeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openQuickAdd()">+ New</button>
+      </div>
+    </header>
+
+    <!-- Views -->
+    <main class="view-container">
+      <!-- 1. DASHBOARD -->
+      <section class="view active" id="view-dashboard"></section>
+
+      <!-- 2. JOBS -->
+      <section class="view" id="view-jobs"></section>
+
+      <!-- 3. STOCK -->
+      <section class="view" id="view-stock"></section>
+
+      <!-- 4. ORDERS & VENDORS -->
+      <section class="view" id="view-orders"></section>
+
+      <!-- 5. TOOLKIT -->
+      <section class="view" id="view-toolkit"></section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+    <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg></span>
+    <span>Dashboard</span>
+  </button>
+  <button class="nav-item" data-tab="jobs" onclick="switchTab('jobs')">
+    <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></span>
+    <span>Jobs</span>
+  </button>
+  <button class="nav-item" data-tab="stock" onclick="switchTab('stock')">
+    <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+    <span class="nav-badge" id="lowStockBadge" style="display:none;">0</span>
+    <span>Stock</span>
+  </button>
+  <button class="nav-item" data-tab="orders" onclick="switchTab('orders')">
+    <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+    <span>Orders</span>
+  </button>
+  <button class="nav-item" data-tab="toolkit" onclick="switchTab('toolkit')">
+    <span class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span>
+    <span>Toolkit</span>
+  </button>
+</nav>
+
+<!-- Universal Modal -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Modal</div>
+      <button class="icon-btn" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Print PO Slip Container -->
+<div id="printSlipArea"></div>
+
+<script>
+// ===================== CONSTANTS & DEFAULT DATA =====================
+const STORAGE_KEY = 'steelflow_pro_pwa_v1';
+const THEME_KEY = 'steelflow_pro_theme';
+
+const STAGES = [
+  'BOM & Drawing',
+  'Cutting',
+  'Bending & Shearing',
+  'Welding (TIG/MIG)',
+  'Grinding & Buffing',
+  'Powder Coating',
+  'Assembly & Hardware',
+  'QC & Dispatch'
+];
+
+const CATEGORIES = [
+  'Hollow Sections (Pipes)',
+  'CRCA / SS Sheets',
+  'Hardware & Fittings',
+  'Welding & Consumables',
+  'Powder Coating & Paints'
+];
+
+function todayISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
+function nowStamp() {
+  const d = new Date();
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+}
+
+function uid(prefix = 'id') {
+  return prefix + '_' + Math.random().toString(36).slice(2, 9);
+}
+
+function defaultState() {
+  return {
+    companyName: 'SteelFlow Furniture Works',
+    vendors: [
+      { id: 'v1', name: 'Kochi Steel & Tubes Syndicate', contact: 'Ramesh Nair', phone: '9847011223', gstin: '32AABCK4120F1Z5', category: 'Hollow Sections (Pipes)', leadDays: 2, terms: '30 Days Credit' },
+      { id: 'v2', name: 'Malabar CRCA & Sheet Mart', contact: 'Sajeev Mathew', phone: '9847233445', gstin: '32AADCM8821K1Z2', category: 'CRCA / SS Sheets', leadDays: 2, terms: '15 Days Credit' },
+      { id: 'v3', name: 'Ernakulam Architectural Hardware', contact: 'Nithin George', phone: '9447566778', gstin: '32ABCCE3390L1Z8', category: 'Hardware & Fittings', leadDays: 1, terms: 'COD / UPI' },
+      { id: 'v4', name: 'Apex Weld & Coatings Co.', contact: 'Arun Krishnan', phone: '9745099881', gstin: '32AAECA7741D1Z1', category: 'Welding & Consumables', leadDays: 1, terms: '15 Days Credit' }
+    ],
+    stock: [
+      { id: 'm1', code: 'RHS-7525', name: '75×25×1.2mm MS RHS Pipe', category: 'Hollow Sections (Pipes)', spec: '6m Standard Length · 18G', unit: 'lengths', qty: 14, rol: 25, moq: 40, rate: 685, vendorId: 'v1', location: 'Rack A1' },
+      { id: 'm2', code: 'RHS-5025', name: '50×25×1.2mm MS RHS Pipe', category: 'Hollow Sections (Pipes)', spec: '6m Standard Length · 18G', unit: 'lengths', qty: 42, rol: 30, moq: 50, rate: 510, vendorId: 'v1', location: 'Rack A2' },
+      { id: 'm3', code: 'SHS-3030', name: '30×30×1.2mm MS SHS Pipe', category: 'Hollow Sections (Pipes)', spec: '6m Standard Length · 18G', unit: 'lengths', qty: 8, rol: 20, moq: 40, rate: 405, vendorId: 'v1', location: 'Rack A3' },
+      { id: 'm4', code: 'RHS-4020', name: '40×20×1.2mm MS RHS Pipe', category: 'Hollow Sections (Pipes)', spec: '6m Standard Length · 18G', unit: 'lengths', qty: 34, rol: 25, moq: 40, rate: 395, vendorId: 'v1', location: 'Rack A4' },
+      { id: 'm5', code: 'SHS-2525', name: '25×25×1.2mm MS SHS Pipe', category: 'Hollow Sections (Pipes)', spec: '6m Standard Length · 18G', unit: 'lengths', qty: 24, rol: 30, moq: 50, rate: 340, vendorId: 'v1', location: 'Rack A5' },
+      { id: 'm6', code: 'CRCA-12', name: 'CRCA Sheet 1.2mm (8×4 ft)', category: 'CRCA / SS Sheets', spec: 'Cold Rolled · 18G', unit: 'sheets', qty: 11, rol: 15, moq: 25, rate: 2180, vendorId: 'v2', location: 'Sheet Bay B1' },
+      { id: 'm7', code: 'CRCA-08', name: 'CRCA Sheet 0.8mm (8×4 ft)', category: 'CRCA / SS Sheets', spec: 'Cold Rolled · 22G', unit: 'sheets', qty: 26, rol: 20, moq: 30, rate: 1490, vendorId: 'v2', location: 'Sheet Bay B2' },
+      { id: 'm8', code: 'SS304-10', name: 'SS 304 Sheet 1.0mm Matte (8×4 ft)', category: 'CRCA / SS Sheets', spec: 'No.4 Brushed Finish', unit: 'sheets', qty: 10, rol: 8, moq: 10, rate: 5650, vendorId: 'v2', location: 'Sheet Bay B3' },
+      { id: 'm9', code: 'HW-HNG110', name: 'Concealed Soft-Close Hinges (110°)', category: 'Hardware & Fittings', spec: 'Hettich / Ebco Full Overlay', unit: 'pcs', qty: 62, rol: 100, moq: 200, rate: 95, vendorId: 'v3', location: 'Store Bin C1' },
+      { id: 'm10', code: 'HW-SLD18', name: 'Telescopic Drawer Channels 18" (45kg)', category: 'Hardware & Fittings', spec: 'Black Zinc · Heavy Duty', unit: 'pairs', qty: 58, rol: 40, moq: 60, rate: 245, vendorId: 'v3', location: 'Store Bin C2' },
+      { id: 'm11', code: 'HW-LCK22', name: 'Industrial Cam Lock 22mm', category: 'Hardware & Fittings', spec: 'Master-Keyed Chrome', unit: 'pcs', qty: 115, rol: 80, moq: 100, rate: 78, vendorId: 'v3', location: 'Store Bin C3' },
+      { id: 'm12', code: 'WLD-MIG08', name: 'MIG Wire ER70S-6 0.8mm (15kg Spool)', category: 'Welding & Consumables', spec: 'Copper Coated', unit: 'spools', qty: 2, rol: 4, moq: 6, rate: 1850, vendorId: 'v4', location: 'Weld Bay Store' },
+      { id: 'm13', code: 'PC-BLKTX', name: 'Powder Coating — Matte Black Texture', category: 'Powder Coating & Paints', spec: 'Epoxy Polyester · 25kg Box', unit: 'kg', qty: 18, rol: 25, moq: 50, rate: 310, vendorId: 'v4', location: 'Coating Room' }
+    ],
+    jobs: [
+      {
+        id: 'j1', code: 'WO-2612-01', client: 'InfoPark Phase 2 — Block B', item: 'Modular Steel Workstation Frame (4-Seater)',
+        qtyTarget: 24, qtyDone: 15, stage: 3, dueDate: todayISO(4), priority: 'High', bay: 'Welding Bay 1',
+        notes: 'Use 75×25mm main legs & 40×20mm under-frame. Concealed cable tray cutout required.',
+        materialsIssued: [
+          { materialId: 'm1', name: '75×25×1.2mm MS RHS Pipe', qty: 18, unit: 'lengths', date: todayISO(-2) },
+          { materialId: 'm4', name: '40×20×1.2mm MS RHS Pipe', qty: 14, unit: 'lengths', date: todayISO(-1) }
+        ],
+        challans: [
+          { id: 'dc1', dcNo: 'DC-26/412', vendor: 'Precision Powder Coaters, Aluva', process: 'Matte Black Powder Coating', qtySent: 10, qtyRecd: 0, status: 'Sent Out', date: todayISO(-1) }
+        ],
+        snags: [
+          { id: 's1', text: 'Check 90° diagonal squareness on batch #2 frames before grinding', resolved: false },
+          { id: 's2', text: 'Verify M6 weld-nut thread clearance after coating', resolved: true }
+        ]
+      },
+      {
+        id: 'j2', code: 'WO-2612-02', client: 'St. George Hospital, Kothamangalam', item: 'Heavy-Duty Steel Locker Cabinet (12-Door)',
+        qtyTarget: 15, qtyDone: 10, stage: 5, dueDate: todayISO(2), priority: 'High', bay: 'Coating / Dispatch',
+        notes: '0.8mm CRCA body, 1.2mm doors, master-keyed 22mm cam locks, Ivory RAL 1015 shade.',
+        materialsIssued: [
+          { materialId: 'm7', name: 'CRCA Sheet 0.8mm (8×4 ft)', qty: 22, unit: 'sheets', date: todayISO(-4) },
+          { materialId: 'm11', name: 'Industrial Cam Lock 22mm', qty: 120, unit: 'pcs', date: todayISO(-1) }
+        ],
+        challans: [],
+        snags: [
+          { id: 's3', text: '2 doors had orange-peel finish — sent for re-coat', resolved: false }
+        ]
+      },
+      {
+        id: 'j3', code: 'WO-2612-03', client: 'Lulu Retail Fixture Project', item: 'Slotted Steel Display Gondola Rack',
+        qtyTarget: 30, qtyDone: 12, stage: 1, dueDate: todayISO(7), priority: 'Medium', bay: 'Cutting Bay',
+        notes: '30×30mm SHS uprights + CNC slotted strip welding.',
+        materialsIssued: [
+          { materialId: 'm3', name: '30×30×1.2mm MS SHS Pipe', qty: 16, unit: 'lengths', date: todayISO(0) }
+        ],
+        challans: [],
+        snags: []
+      },
+      {
+        id: 'j4', code: 'WO-2612-04', client: 'Royal Cafe & Bakery', item: 'SS 304 Prep Table with Undershelf',
+        qtyTarget: 6, qtyDone: 5, stage: 6, dueDate: todayISO(1), priority: 'Medium', bay: 'Assembly Bay',
+        notes: 'TIG welded seamless corners, nylon bullet feet fitted.',
+        materialsIssued: [
+          { materialId: 'm8', name: 'SS 304 Sheet 1.0mm Matte (8×4 ft)', qty: 6, unit: 'sheets', date: todayISO(-3) }
+        ],
+        challans: [],
+        snags: []
+      }
+    ],
+    pos: [
+      {
+        id: 'po1', poNo: 'PO-2612-104', date: todayISO(-1), expectedDate: todayISO(1),
+        vendorId: 'v1', status: 'Ordered', gstRate: 18,
+        notes: 'Deliver before 2 PM at Gate 2. Include mill test weight slip.',
+        items: [
+          { materialId: 'm1', name: '75×25×1.2mm MS RHS Pipe', qty: 40, unit: 'lengths', rate: 685 },
+          { materialId: 'm3', name: '30×30×1.2mm MS SHS Pipe', qty: 40, unit: 'lengths', rate: 405 }
+        ]
+      },
+      {
+        id: 'po2', poNo: 'PO-2612-105', date: todayISO(0), expectedDate: todayISO(2),
+        vendorId: 'v4', status: 'Draft', gstRate: 18,
+        notes: 'Urgent replenishment for Welding Bay 1 & 2.',
+        items: [
+          { materialId: 'm12', name: 'MIG Wire ER70S-6 0.8mm (15kg Spool)', qty: 6, unit: 'spools', rate: 1850 },
+          { materialId: 'm13', name: 'Powder Coating — Matte Black Texture', qty: 50, unit: 'kg', rate: 310 }
+        ]
+      }
+    ],
+    movements: [
+      { id: 'mv1', date: nowStamp(), type: 'ISSUE', materialId: 'm3', materialName: '30×30×1.2mm MS SHS Pipe', qty: 16, unit: 'lengths', ref: 'WO-2612-03', note: 'Issued to Cutting Bay' },
+      { id: 'mv2', date: nowStamp(), type: 'ISSUE', materialId: 'm11', materialName: 'Industrial Cam Lock 22mm', qty: 120, unit: 'pcs', ref: 'WO-2612-02', note: 'Locker assembly batch' },
+      { id: 'mv3', date: nowStamp(), type: 'INWARD', materialId: 'm2', materialName: '50×25×1.2mm MS RHS Pipe', qty: 30, unit: 'lengths', ref: 'GRN-884', note: 'Received from Kochi Steel' },
+      { id: 'mv4', date: nowStamp(), type: 'ISSUE', materialId: 'm1', materialName: '75×25×1.2mm MS RHS Pipe', qty: 18, unit: 'lengths', ref: 'WO-2612-01', note: 'Workstation leg frames' }
+    ],
+    checklist: [
+      { id: 'c1', shift: 'Morning', text: 'Check CNC cutting saw blade, shearing clearance & air compressor pressure', done: true },
+      { id: 'c2', shift: 'Morning', text: 'Verify CO2 / Argon gas cylinder gauge readings at TIG & MIG stations', done: true },
+      { id: 'c3', shift: 'Morning', text: 'Brief bay supervisors on High-Priority Work Orders due in 48 hrs', done: false },
+      { id: 'c4', shift: 'Mid-Day', text: 'Follow up with suppliers on Open PO deliveries & Outsourced Coating DCs', done: false },
+      { id: 'c5', shift: 'Mid-Day', text: 'Spot-check welding squareness & powder coat DFT micron thickness', done: false },
+      { id: 'c6', shift: 'EOD', text: 'Audit low-stock pipe racks & trigger refill POs for items below ROL', done: false },
+      { id: 'c7', shift: 'EOD', text: 'Log finished units, sort reusable pipe offcuts (>600mm), update Tally DC sheet', done: false }
+    ],
+    cutList: {
+      stockLen: 6000,
+      kerf: 3,
+      trim: 10,
+      cuts: [
+        { len: 1450, qty: 8, label: 'Main Top Rail' },
+        { len: 720, qty: 12, label: 'Leg Upright' },
+        { len: 580, qty: 10, label: 'Cross Brace' },
+        { len: 1180, qty: 4, label: 'Bottom Tie' }
+      ]
+    }
+  };
+}
+
+// ===================== STATE MANAGEMENT =====================
+let state = loadState();
+let ui = {
+  tab: 'dashboard',
+  jobStageFilter: 'ALL',
+  jobSearch: '',
+  stockSubtab: 'inventory',
+  stockCatFilter: 'ALL',
+  stockLowOnly: false,
+  stockSearch: '',
+  ledgerFilter: 'ALL',
+  ordersSubtab: 'pos',
+  poStatusFilter: 'ALL',
+  toolkitSubtab: 'checklist',
+  activeJobModalId: null,
+  activeJobDetailTab: 'progress',
+  deferredInstallPrompt: null,
+  swStatus: 'Checking...'
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Object.assign(defaultState(), parsed);
+    }
+  } catch (e) {}
+  return defaultState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('Storage warning: could not save locally');
+  }
+  updateLowStockBadge();
+}
+
+// ===================== FORMATTING HELPERS =====================
+function inr(num) {
+  const n = Number(num) || 0;
+  return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function stockStatus(m) {
+  if (m.qty <= m.rol * 0.5) return { key: 'critical', label: 'Critical', cls: 'badge-danger', barCls: 'danger' };
+  if (m.qty <= m.rol) return { key: 'low', label: 'Low', cls: 'badge-warn', barCls: 'warn' };
+  return { key: 'ok', label: 'OK', cls: 'badge-ok', barCls: 'ok' };
+}
+
+function getVendor(id) {
+  return state.vendors.find(v => v.id === id) || { name: 'Unassigned Vendor', phone: '', contact: '', gstin: '' };
+}
+
+function poTotals(po) {
+  const sub = (po.items || []).reduce((s, it) => s + (Number(it.qty) * Number(it.rate)), 0);
+  const gst = sub * ((Number(po.gstRate) || 0) / 100);
+  return { sub, gst, grand: sub + gst };
+}
+
+function daysUntil(isoDate) {
+  const today = new Date(todayISO(0) + 'T00:00:00');
+  const d = new Date(isoDate + 'T00:00:00');
+  return Math.round((d - today) / 86400000);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function updateLowStockBadge() {
+  const count = state.stock.filter(m => m.qty <= m.rol).length;
+  const b = document.getElementById('lowStockBadge');
+  if (b) {
+    b.textContent = count;
+    b.style.display = count > 0 ? 'grid' : 'none';
+  }
+}
+
+// ===================== NAVIGATION & THEME =====================
+const TAB_TITLES = {
+  dashboard: 'Dashboard',
+  jobs: 'Jobs Pipeline (8 Stages)',
+  stock: 'Raw Material Stock',
+  orders: 'Purchase Orders & Vendors',
+  toolkit: 'Shop-Floor Toolkit'
+};
+
+function switchTab(tab) {
+  ui.tab = tab;
+  document.getElementById('topbarTitle').textContent = TAB_TITLES[tab] || 'SteelFlow Pro';
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  document.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  renderActiveView();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function renderActiveView() {
+  updateLowStockBadge();
+  if (ui.tab === 'dashboard') renderDashboard();
+  else if (ui.tab === 'jobs') renderJobs();
+  else if (ui.tab === 'stock') renderStock();
+  else if (ui.tab === 'orders') renderOrders();
+  else if (ui.tab === 'toolkit') renderToolkit();
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+  const next = cur === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  localStorage.setItem(THEME_KEY, next);
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.getElementById('metaThemeColor');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#f1f5f9');
+}
+
+// ===================== 1. DASHBOARD =====================
+function renderDashboard() {
+  const el = document.getElementById('view-dashboard');
+  const activeJobs = state.jobs.filter(j => j.stage < 7 || j.qtyDone < j.qtyTarget);
+  const totalTarget = activeJobs.reduce((s, j) => s + Number(j.qtyTarget), 0);
+  const totalDone = activeJobs.reduce((s, j) => s + Number(j.qtyDone), 0);
+
+  const lowItems = state.stock.filter(m => m.qty <= m.rol).sort((a, b) => (a.qty / a.rol) - (b.qty / b.rol));
+  const critCount = lowItems.filter(m => m.qty <= m.rol * 0.5).length;
+
+  const openPOs = state.pos.filter(p => p.status !== 'Received');
+  const openPOVal = openPOs.reduce((s, p) => s + poTotals(p).grand, 0);
+
+  const doneTasks = state.checklist.filter(c => c.done).length;
+  const totalTasks = state.checklist.length || 1;
+  const taskPct = Math.round((doneTasks / totalTasks) * 100);
+
+  // Pipeline counts
+  const stageCounts = STAGES.map((st, idx) => ({
+    name: st,
+    count: state.jobs.filter(j => j.stage === idx).length
+  }));
+  const maxStageCount = Math.max(1, ...stageCounts.map(s => s.count));
+
+  // Category inventory valuation
+  const catVals = CATEGORIES.map(cat => {
+    const items = state.stock.filter(m => m.category === cat);
+    const val = items.reduce((s, m) => s + m.qty * m.rate, 0);
+    const low = items.filter(m => m.qty <= m.rol).length;
+    return { cat, val, low, count: items.length };
+  });
+  const totalStockVal = catVals.reduce((s, c) => s + c.val, 0);
+  const okCount = state.stock.filter(m => m.qty > m.rol).length;
+  const warnCount = state.stock.filter(m => m.qty <= m.rol && m.qty > m.rol * 0.5).length;
+
+  // Due soon jobs
+  const urgentJobs = [...state.jobs]
+    .filter(j => j.qtyDone < j.qtyTarget)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 3);
+
+  el.innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi-card" onclick="switchTab('jobs')">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:var(--primary-dim);color:var(--primary);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+          </div>
+          <span class="badge badge-primary">${activeJobs.length} Active</span>
+        </div>
+        <div class="kpi-val mono">${totalDone}<span class="muted" style="font-size:14px;">/${totalTarget}</span></div>
+        <div class="kpi-label">Units Completed</div>
+        <div class="kpi-sub" style="color:var(--primary);">${totalTarget - totalDone} units left on floor</div>
+      </div>
+
+      <div class="kpi-card" onclick="ui.stockLowOnly=true;switchTab('stock')">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:${lowItems.length ? 'var(--danger-dim)' : 'var(--ok-dim)'};color:${lowItems.length ? 'var(--danger)' : 'var(--ok)'};">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <span class="badge ${critCount ? 'badge-danger' : 'badge-warn'}">${critCount} Critical</span>
+        </div>
+        <div class="kpi-val mono">${lowItems.length}</div>
+        <div class="kpi-label">Low Stock Alerts</div>
+        <div class="kpi-sub" style="color:${lowItems.length ? 'var(--warn)' : 'var(--ok)'};">${lowItems.length ? 'Tap to refill stock' : 'All materials above ROL'}</div>
+      </div>
+
+      <div class="kpi-card" onclick="switchTab('orders')">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:var(--accent-dim);color:var(--accent);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
+          </div>
+          <span class="badge badge-warn">${openPOs.length} Open</span>
+        </div>
+        <div class="kpi-val mono" style="font-size:19px;">${inr(Math.round(openPOVal))}</div>
+        <div class="kpi-label">Pending PO Value</div>
+        <div class="kpi-sub muted">Incl. GST · ${state.vendors.length} vendors</div>
+      </div>
+
+      <div class="kpi-card" onclick="ui.toolkitSubtab='checklist';switchTab('toolkit')">
+        <div class="kpi-top">
+          <div class="kpi-icon" style="background:var(--ok-dim);color:var(--ok);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </div>
+          <span class="badge badge-ok">${taskPct}%</span>
+        </div>
+        <div class="kpi-val mono">${doneTasks}<span class="muted" style="font-size:14px;">/${state.checklist.length}</span></div>
+        <div class="kpi-label">Floor Shift Tasks</div>
+        <div class="kpi-sub" style="color:var(--ok);">${state.checklist.length - doneTasks} remaining today</div>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:14px;">
+      <!-- Production Pipeline Chart -->
+      <div class="card">
+        <div class="section-head" style="margin-top:0;">
+          <div>
+            <div class="section-title">Production Pipeline (8 Stages)</div>
+            <div class="xs muted">Live work orders distributed across shop-floor bays</div>
+          </div>
+          <button class="btn btn-soft btn-sm" onclick="switchTab('jobs')">View All</button>
+        </div>
+        <div style="margin-top:10px;">
+          ${stageCounts.map((s, idx) => `
+            <div class="bar-row" style="cursor:pointer;" onclick="ui.jobStageFilter=${idx};switchTab('jobs')">
+              <div class="bar-label">${idx + 1}. ${esc(s.name)}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${s.count ? Math.max(12, Math.round((s.count / maxStageCount) * 100)) : 0}%;${s.count === 0 ? 'opacity:0;' : ''}"></div></div>
+              <div class="bar-num">${s.count}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Inventory Health & Valuation -->
+      <div class="card">
+        <div class="section-head" style="margin-top:0;">
+          <div>
+            <div class="section-title">Inventory Health</div>
+            <div class="xs muted">Est. Stock Value: <strong style="color:var(--text);">${inr(Math.round(totalStockVal))}</strong></div>
+          </div>
+          <span class="badge badge-neutral">${state.stock.length} SKUs</span>
+        </div>
+        <!-- Stacked health bar -->
+        <div style="display:flex;height:12px;border-radius:999px;overflow:hidden;gap:2px;margin:10px 0 8px;">
+          <div style="flex:${okCount || 0.01};background:var(--ok);" title="Healthy"></div>
+          <div style="flex:${warnCount || 0};background:var(--warn);" title="Low"></div>
+          <div style="flex:${critCount || 0};background:var(--danger);" title="Critical"></div>
+        </div>
+        <div style="display:flex;gap:12px;font-size:11px;margin-bottom:14px;">
+          <span><strong style="color:var(--ok);">${okCount}</strong> OK</span>
+          <span><strong style="color:var(--warn);">${warnCount}</strong> Low</span>
+          <span><strong style="color:var(--danger);">${critCount}</strong> Critical</span>
+        </div>
+        ${catVals.map(c => {
+          const pct = totalStockVal ? Math.round((c.val / totalStockVal) * 100) : 0;
+          return `
+            <div style="margin-bottom:9px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;">
+                <span style="font-weight:600;">${esc(c.cat)}</span>
+                <span class="mono muted">${inr(Math.round(c.val))} (${pct}%)</span>
+              </div>
+              <div class="prog-track"><div class="prog-fill ${c.low ? 'warn' : 'ok'}" style="width:${pct}%;"></div></div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Priority Alerts & Refill -->
+    <div class="two-col" style="margin-top:12px;">
+      <div class="card">
+        <div class="section-head" style="margin-top:0;">
+          <div class="section-title">Priority Stock Refills</div>
+          <button class="btn btn-outline btn-sm" onclick="ui.stockLowOnly=true;switchTab('stock')">All Low (${lowItems.length})</button>
+        </div>
+        ${lowItems.length === 0 ? `<div class="muted small">All raw materials are comfortably above Reorder Level.</div>` :
+          lowItems.slice(0, 5).map(m => {
+            const st = stockStatus(m);
+            return `
+              <div class="list-row">
+                <div style="min-width:0;">
+                  <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.name)}</div>
+                  <div class="xs muted">Stock: <strong style="color:var(--text);">${m.qty} ${esc(m.unit)}</strong> · ROL: ${m.rol} · ${esc(getVendor(m.vendorId).name)}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <span class="badge ${st.cls}">${st.label}</span>
+                  <button class="btn btn-accent btn-sm" onclick="openPOModal('${m.id}')">Order Refill</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        }
+      </div>
+
+      <div class="card">
+        <div class="section-head" style="margin-top:0;">
+          <div class="section-title">Upcoming Deadlines</div>
+          <button class="btn btn-outline btn-sm" onclick="openJobCreateModal()">+ Job</button>
+        </div>
+        ${urgentJobs.length === 0 ? `<div class="muted small">No pending work orders.</div>` :
+          urgentJobs.map(j => {
+            const dLeft = daysUntil(j.dueDate);
+            const dueCls = dLeft <= 1 ? 'badge-danger' : dLeft <= 3 ? 'badge-warn' : 'badge-primary';
+            const dueTxt = dLeft < 0 ? `${Math.abs(dLeft)}d overdue` : dLeft === 0 ? 'Due Today' : `${dLeft}d left`;
+            return `
+              <div class="list-row" style="cursor:pointer;" onclick="openJobDetail('${j.id}')">
+                <div style="min-width:0;">
+                  <div style="font-weight:700;">${esc(j.code)} · ${esc(j.item)}</div>
+                  <div class="xs muted">${esc(j.client)} · Stage: ${esc(STAGES[j.stage])}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <span class="badge ${dueCls}">${dueTxt}</span>
+                  <div class="xs mono muted" style="margin-top:3px;">${j.qtyDone}/${j.qtyTarget} pcs</div>
+                </div>
+              </div>
+            `;
+          }).join('')
+        }
+      </div>
+    </div>
+
+    <!-- Live Shop-Floor Movement Log -->
+    <div class="card" style="margin-top:12px;">
+      <div class="section-head" style="margin-top:0;">
+        <div class="section-title">Live Shop-Floor Stock Log</div>
+        <button class="btn btn-outline btn-sm" onclick="ui.stockSubtab='ledger';switchTab('stock')">Full Ledger</button>
+      </div>
+      ${state.movements.slice(0, 6).map(mv => {
+        const isOut = mv.type === 'ISSUE';
+        return `
+          <div class="list-row">
+            <div style="min-width:0;">
+              <div style="font-weight:700;">${esc(mv.materialName)}</div>
+              <div class="xs muted">${esc(mv.ref)} · ${esc(mv.note)} · ${esc(mv.date)}</div>
+            </div>
+            <span class="badge ${isOut ? 'badge-danger' : 'badge-ok'} mono">${isOut ? '-' : '+'}${mv.qty} ${esc(mv.unit)}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ===================== 2. JOBS PIPELINE =====================
+function renderJobs() {
+  const el = document.getElementById('view-jobs');
+  const q = ui.jobSearch.trim().toLowerCase();
+  const filtered = state.jobs.filter(j => {
+    if (ui.jobStageFilter !== 'ALL' && j.stage !== ui.jobStageFilter) return false;
+    if (q && !(j.code + ' ' + j.client + ' ' + j.item + ' ' + j.bay).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  el.innerHTML = `
+    <div class="search-bar">
+      <input class="input" placeholder="Search WO#, client, furniture item, bay..." value="${esc(ui.jobSearch)}" oninput="ui.jobSearch=this.value;renderJobs()" />
+      <button class="btn btn-primary" onclick="openJobCreateModal()">+ Job</button>
+    </div>
+
+    <div class="chip-row" style="margin-bottom:10px;">
+      <button class="chip ${ui.jobStageFilter === 'ALL' ? 'active' : ''}" onclick="ui.jobStageFilter='ALL';renderJobs()">All (${state.jobs.length})</button>
+      ${STAGES.map((st, idx) => {
+        const cnt = state.jobs.filter(j => j.stage === idx).length;
+        return `<button class="chip ${ui.jobStageFilter === idx ? 'active' : ''}" onclick="ui.jobStageFilter=${idx};renderJobs()">${idx + 1}. ${esc(st)} (${cnt})</button>`;
+      }).join('')}
+    </div>
+
+    <div class="cards-grid">
+      ${filtered.length === 0 ? `<div class="card muted">No work orders match the selected stage or search filter.</div>` :
+        filtered.map(j => {
+          const pct = Math.min(100, Math.round((j.qtyDone / Math.max(1, j.qtyTarget)) * 100));
+          const dLeft = daysUntil(j.dueDate);
+          const openSnags = (j.snags || []).filter(s => !s.resolved).length;
+          const openDCs = (j.challans || []).filter(c => c.status !== 'Returned').length;
+          const prioCls = j.priority === 'High' ? 'badge-danger' : j.priority === 'Medium' ? 'badge-warn' : 'badge-neutral';
+
+          return `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="min-width:0;cursor:pointer;" onclick="openJobDetail('${j.id}')">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span class="mono" style="font-weight:800;color:var(--primary);">${esc(j.code)}</span>
+                    <span class="badge ${prioCls}">${esc(j.priority)}</span>
+                    ${openSnags ? `<span class="badge badge-danger">${openSnags} Snag</span>` : ''}
+                    ${openDCs ? `<span class="badge badge-purple">${openDCs} Outsourced DC</span>` : ''}
+                  </div>
+                  <div style="font-size:15px;font-weight:800;margin-top:4px;">${esc(j.item)}</div>
+                  <div class="xs muted">${esc(j.client)} · Bay: ${esc(j.bay)}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <div class="xs ${dLeft <= 1 ? 'badge badge-danger' : 'muted'}">Due ${esc(j.dueDate)}</div>
+                </div>
+              </div>
+
+              <!-- 8-stage stepper -->
+              <div class="stepper">
+                ${STAGES.map((_, idx) => `<div class="step-seg ${idx < j.stage ? 'done' : idx === j.stage ? 'current' : ''}"></div>`).join('')}
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:8px;">
+                <span>Stage ${j.stage + 1}/8: <strong>${esc(STAGES[j.stage])}</strong></span>
+                <span class="mono"><strong>${j.qtyDone}</strong>/${j.qtyTarget} pcs (${pct}%)</span>
+              </div>
+              <div class="prog-track" style="margin-bottom:12px;"><div class="prog-fill ${pct >= 100 ? 'ok' : ''}" style="width:${pct}%;"></div></div>
+
+              <div class="btn-row">
+                <button class="btn btn-soft btn-sm" onclick="quickBumpJob('${j.id}', 1)">+1 Unit</button>
+                ${j.stage < 7 ? `<button class="btn btn-ok btn-sm" onclick="advanceJobStage('${j.id}')">Next Stage →</button>` : `<span class="badge badge-ok">Final Stage</span>`}
+                <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="openJobDetail('${j.id}')">Manage / DC / Issue</button>
+              </div>
+            </div>
+          `;
+        }).join('')
+      }
+    </div>
+  `;
+}
+
+function quickBumpJob(id, delta) {
+  const j = state.jobs.find(x => x.id === id);
+  if (!j) return;
+  j.qtyDone = Math.max(0, Math.min(j.qtyTarget, Number(j.qtyDone) + delta));
+  saveState();
+  renderActiveView();
+  showToast(`${j.code}: ${j.qtyDone}/${j.qtyTarget} units done`);
+}
+
+function advanceJobStage(id) {
+  const j = state.jobs.find(x => x.id === id);
+  if (!j || j.stage >= 7) return;
+  j.stage += 1;
+  saveState();
+  renderActiveView();
+  showToast(`${j.code} moved to ${STAGES[j.stage]}`);
+}
+
+function openJobCreateModal() {
+  const nextNum = 100 + state.jobs.length + 1;
+  openModal('New Work Order', `
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Work Order #</label>
+        <input class="input" id="fJobCode" value="WO-2612-${String(nextNum).slice(-2)}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Due Date</label>
+        <input class="input" type="date" id="fJobDue" value="${todayISO(7)}" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Client / Project Name</label>
+      <input class="input" id="fJobClient" placeholder="e.g., Skyline Office Interiors" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Furniture Item & Spec</label>
+      <input class="input" id="fJobItem" placeholder="e.g., 6-Seater Steel Conference Table Frame" />
+    </div>
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label class="form-label">Target Qty</label>
+        <input class="input" type="number" id="fJobQty" value="10" min="1" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select id="fJobPrio"><option>High</option><option selected>Medium</option><option>Normal</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bay / Supervisor</label>
+        <input class="input" id="fJobBay" value="Cutting Bay" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Production Notes / Pipe Spec</label>
+      <textarea id="fJobNotes" rows="2" placeholder="Pipe gauge, powder coat RAL shade, hardware specs..."></textarea>
+    </div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveNewJob()">Create Work Order</button>
+  `);
+}
+
+function saveNewJob() {
+  const code = document.getElementById('fJobCode').value.trim() || 'WO-' + Date.now().toString().slice(-4);
+  const client = document.getElementById('fJobClient').value.trim();
+  const item = document.getElementById('fJobItem').value.trim();
+  if (!client || !item) return showToast('Enter client and furniture item');
+  state.jobs.unshift({
+    id: uid('j'),
+    code, client, item,
+    qtyTarget: Math.max(1, Number(document.getElementById('fJobQty').value) || 1),
+    qtyDone: 0,
+    stage: 0,
+    dueDate: document.getElementById('fJobDue').value || todayISO(7),
+    priority: document.getElementById('fJobPrio').value,
+    bay: document.getElementById('fJobBay').value.trim() || 'Shop Floor',
+    notes: document.getElementById('fJobNotes').value.trim(),
+    materialsIssued: [],
+    challans: [],
+    snags: []
+  });
+  saveState();
+  closeModal();
+  renderActiveView();
+  showToast('Work Order created');
+}
+
+function openJobDetail(id, subtab = 'progress') {
+  ui.activeJobModalId = id;
+  ui.activeJobDetailTab = subtab;
+  const j = state.jobs.find(x => x.id === id);
+  if (!j) return;
+
+  let tabContent = '';
+  if (subtab === 'progress') {
+    tabContent = `
+      <div class="form-group">
+        <label class="form-label">Current Production Stage (1–8)</label>
+        <select id="jdStage" onchange="updateJobField('${j.id}','stage',Number(this.value))">
+          ${STAGES.map((s, idx) => `<option value="${idx}" ${j.stage === idx ? 'selected' : ''}>${idx + 1}. ${esc(s)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Units Completed (of ${j.qtyTarget})</label>
+          <input class="input" type="number" min="0" max="${j.qtyTarget}" value="${j.qtyDone}" onchange="updateJobField('${j.id}','qtyDone',Math.min(${j.qtyTarget},Math.max(0,Number(this.value))))" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bay / Supervisor</label>
+          <input class="input" value="${esc(j.bay)}" onchange="updateJobField('${j.id}','bay',this.value)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Shop-Floor Notes & Spec</label>
+        <textarea rows="3" onchange="updateJobField('${j.id}','notes',this.value)">${esc(j.notes)}</textarea>
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
+        <span class="xs muted">Client: ${esc(j.client)} · Due ${esc(j.dueDate)}</span>
+        <button class="btn btn-danger btn-sm" onclick="deleteJob('${j.id}')">Delete Job</button>
+      </div>
+    `;
+  } else if (subtab === 'materials') {
+    tabContent = `
+      <div class="card" style="padding:12px;margin-bottom:12px;background:var(--card-elevated);">
+        <div class="small" style="font-weight:800;margin-bottom:8px;">Issue Raw Material to ${esc(j.code)}</div>
+        <div class="form-group">
+          <select id="jdMatId">
+            ${state.stock.map(m => `<option value="${m.id}">${esc(m.name)} (Avail: ${m.qty} ${esc(m.unit)})</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-grid-2">
+          <input class="input" type="number" id="jdMatQty" placeholder="Qty to issue" min="0.1" step="any" />
+          <button class="btn btn-primary" onclick="issueMaterialToJob('${j.id}')">Deduct & Issue</button>
+        </div>
+      </div>
+      <div class="small" style="font-weight:800;margin-bottom:6px;">Issued Materials (${(j.materialsIssued || []).length})</div>
+      ${(j.materialsIssued || []).length === 0 ? `<div class="muted small">No materials issued to this job yet.</div>` :
+        j.materialsIssued.map(mi => `
+          <div class="list-row">
+            <div><div style="font-weight:700;">${esc(mi.name)}</div><div class="xs muted">${esc(mi.date)}</div></div>
+            <span class="badge badge-primary mono">${mi.qty} ${esc(mi.unit)}</span>
+          </div>
+        `).join('')
+      }
+    `;
+  } else if (subtab === 'challans') {
+    tabContent = `
+      <div class="card" style="padding:12px;margin-bottom:12px;background:var(--card-elevated);">
+        <div class="small" style="font-weight:800;margin-bottom:8px;">Log Outsourced Job-Work / Delivery Challan</div>
+        <div class="form-grid-2">
+          <div class="form-group"><input class="input" id="jdDcNo" placeholder="DC No (e.g., DC-26/418)" /></div>
+          <div class="form-group"><input class="input" id="jdDcQty" type="number" placeholder="Qty Sent" min="1" /></div>
+        </div>
+        <div class="form-group"><input class="input" id="jdDcVendor" placeholder="Job-work Vendor (e.g., Powder Coater / CNC Laser)" /></div>
+        <div class="form-grid-2">
+          <input class="input" id="jdDcProc" placeholder="Process (Powder Coating / Chrome)" />
+          <button class="btn btn-primary" onclick="addJobChallan('${j.id}')">+ Log DC</button>
+        </div>
+      </div>
+      ${(j.challans || []).length === 0 ? `<div class="muted small">No outsourced Delivery Challans logged.</div>` :
+        j.challans.map(dc => `
+          <div class="list-row">
+            <div>
+              <div style="font-weight:700;">${esc(dc.dcNo)} · ${esc(dc.process)}</div>
+              <div class="xs muted">${esc(dc.vendor)} · Sent: ${dc.qtySent} pcs · ${esc(dc.date)}</div>
+            </div>
+            ${dc.status === 'Returned'
+              ? `<span class="badge badge-ok">Returned</span>`
+              : `<button class="btn btn-ok btn-sm" onclick="markDcReturned('${j.id}','${dc.id}')">Mark Returned</button>`
+            }
+          </div>
+        `).join('')
+      }
+    `;
+  } else if (subtab === 'snags') {
+    tabContent = `
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input class="input" id="jdSnagTxt" placeholder="Log QC defect or rework note..." />
+        <button class="btn btn-primary" onclick="addJobSnag('${j.id}')">Add</button>
+      </div>
+      ${(j.snags || []).length === 0 ? `<div class="muted small">No QC snags logged. Clean run!</div>` :
+        j.snags.map(s => `
+          <div class="check-item ${s.resolved ? 'done' : ''}" onclick="toggleJobSnag('${j.id}','${s.id}')">
+            <div class="check-box">${s.resolved ? '✓' : ''}</div>
+            <div class="check-text" style="flex:1;">${esc(s.text)}</div>
+          </div>
+        `).join('')
+      }
+    `;
+  }
+
+  openModal(`${j.code} · ${j.item}`, `
+    <div class="subtabs">
+      <button class="subtab ${subtab === 'progress' ? 'active' : ''}" onclick="openJobDetail('${j.id}','progress')">Progress</button>
+      <button class="subtab ${subtab === 'materials' ? 'active' : ''}" onclick="openJobDetail('${j.id}','materials')">Issue Stock</button>
+      <button class="subtab ${subtab === 'challans' ? 'active' : ''}" onclick="openJobDetail('${j.id}','challans')">Outsourced DC</button>
+      <button class="subtab ${subtab === 'snags' ? 'active' : ''}" onclick="openJobDetail('${j.id}','snags')">QC Snags</button>
+    </div>
+    ${tabContent}
+  `, `<button class="btn btn-primary" onclick="closeModal()">Done</button>`);
+}
+
+function updateJobField(id, field, val) {
+  const j = state.jobs.find(x => x.id === id);
+  if (!j) return;
+  j[field] = val;
+  saveState();
+  renderActiveView();
+}
+
+function deleteJob(id) {
+  if (!confirm('Delete this Work Order permanently?')) return;
+  state.jobs = state.jobs.filter(j => j.id !== id);
+  saveState();
+  closeModal();
+  renderActiveView();
+  showToast('Work Order deleted');
+}
+
+function issueMaterialToJob(jobId) {
+  const j = state.jobs.find(x => x.id === jobId);
+  const matId = document.getElementById('jdMatId').value;
+  const qty = Number(document.getElementById('jdMatQty').value);
+  const m = state.stock.find(x => x.id === matId);
+  if (!j || !m || !qty || qty <= 0) return showToast('Enter valid quantity');
+  m.qty = Math.max(0, +(m.qty - qty).toFixed(2));
+  j.materialsIssued = j.materialsIssued || [];
+  j.materialsIssued.unshift({ materialId: m.id, name: m.name, qty, unit: m.unit, date: todayISO(0) });
+  state.movements.unshift({
+    id: uid('mv'), date: nowStamp(), type: 'ISSUE',
+    materialId: m.id, materialName: m.name, qty, unit: m.unit,
+    ref: j.code, note: `Issued to ${j.bay}`
+  });
+  saveState();
+  renderActiveView();
+  openJobDetail(jobId, 'materials');
+  showToast(`Issued ${qty} ${m.unit} to ${j.code}`);
+}
+
+function addJobChallan(jobId) {
+  const j = state.jobs.find(x => x.id === jobId);
+  const dcNo = document.getElementById('jdDcNo').value.trim();
+  const vendor = document.getElementById('jdDcVendor').value.trim();
+  const process = document.getElementById('jdDcProc').value.trim() || 'Job Work';
+  const qtySent = Number(document.getElementById('jdDcQty').value) || 0;
+  if (!dcNo || !vendor || !qtySent) return showToast('Fill DC No, vendor, and qty');
+  j.challans = j.challans || [];
+  j.challans.unshift({ id: uid('dc'), dcNo, vendor, process, qtySent, qtyRecd: 0, status: 'Sent Out', date: todayISO(0) });
+  saveState();
+  renderActiveView();
+  openJobDetail(jobId, 'challans');
+  showToast('Outsourced DC logged');
+}
+
+function markDcReturned(jobId, dcId) {
+  const j = state.jobs.find(x => x.id === jobId);
+  const dc = (j?.challans || []).find(c => c.id === dcId);
+  if (!dc) return;
+  dc.status = 'Returned';
+  dc.qtyRecd = dc.qtySent;
+  saveState();
+  renderActiveView();
+  openJobDetail(jobId, 'challans');
+  showToast(`${dc.dcNo} marked Returned`);
+}
+
+function addJobSnag(jobId) {
+  const j = state.jobs.find(x => x.id === jobId);
+  const txt = document.getElementById('jdSnagTxt').value.trim();
+  if (!j || !txt) return;
+  j.snags = j.snags || [];
+  j.snags.unshift({ id: uid('sn'), text: txt, resolved: false });
+  saveState();
+  renderActiveView();
+  openJobDetail(jobId, 'snags');
+}
+
+function toggleJobSnag(jobId, snagId) {
+  const j = state.jobs.find(x => x.id === jobId);
+  const s = (j?.snags || []).find(x => x.id === snagId);
+  if (!s) return;
+  s.resolved = !s.resolved;
+  saveState();
+  renderActiveView();
+  openJobDetail(jobId, 'snags');
+}
+
+// ===================== 3. RAW MATERIAL STOCK =====================
+function renderStock() {
+  const el = document.getElementById('view-stock');
+
+  let content = '';
+  if (ui.stockSubtab === 'inventory') {
+    const q = ui.stockSearch.trim().toLowerCase();
+    const filtered = state.stock.filter(m => {
+      if (ui.stockCatFilter !== 'ALL' && m.category !== ui.stockCatFilter) return false;
+      if (ui.stockLowOnly && m.qty > m.rol) return false;
+      if (q && !(m.name + ' ' + m.code + ' ' + m.spec + ' ' + m.location).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    content = `
+      <div class="search-bar">
+        <input class="input" placeholder="Search pipe size, sheet, hardware, rack..." value="${esc(ui.stockSearch)}" oninput="ui.stockSearch=this.value;renderStock()" />
+        <button class="btn btn-primary" onclick="openMaterialModal()">+ Item</button>
+      </div>
+
+      <div class="chip-row" style="margin-bottom:10px;">
+        <button class="chip danger ${ui.stockLowOnly ? 'active' : ''}" onclick="ui.stockLowOnly=!ui.stockLowOnly;renderStock()">⚠ Low Stock Only (${state.stock.filter(m => m.qty <= m.rol).length})</button>
+        <button class="chip ${ui.stockCatFilter === 'ALL' ? 'active' : ''}" onclick="ui.stockCatFilter='ALL';renderStock()">All Categories</button>
+        ${CATEGORIES.map(c => `<button class="chip ${ui.stockCatFilter === c ? 'active' : ''}" onclick="ui.stockCatFilter='${esc(c)}';renderStock()">${esc(c)}</button>`).join('')}
+      </div>
+
+      <div class="cards-grid">
+        ${filtered.length === 0 ? `<div class="card muted">No materials match your filter.</div>` :
+          filtered.map(m => {
+            const st = stockStatus(m);
+            const pct = Math.min(100, Math.round((m.qty / Math.max(1, m.rol * 2)) * 100));
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div style="min-width:0;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span class="xs mono muted">${esc(m.code)}</span>
+                      <span class="badge ${st.cls}">${st.label}</span>
+                      <span class="xs muted">· ${esc(m.location || 'Store')}</span>
+                    </div>
+                    <div style="font-size:15px;font-weight:800;margin-top:3px;">${esc(m.name)}</div>
+                    <div class="xs muted">${esc(m.spec)} · ${esc(getVendor(m.vendorId).name)}</div>
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-size:20px;font-weight:800;" class="mono">${m.qty} <span class="xs muted">${esc(m.unit)}</span></div>
+                    <div class="xs muted">ROL: ${m.rol} · ${inr(m.rate)}/${esc(m.unit)}</div>
+                  </div>
+                </div>
+                <div class="prog-track" style="margin:10px 0 12px;"><div class="prog-fill ${st.barCls}" style="width:${pct}%;"></div></div>
+                <div class="btn-row">
+                  <button class="btn btn-danger btn-sm" onclick="openStockMoveModal('${m.id}','ISSUE')">− Issue</button>
+                  <button class="btn btn-ok btn-sm" onclick="openStockMoveModal('${m.id}','INWARD')">+ Inward</button>
+                  <button class="btn btn-accent btn-sm" onclick="openPOModal('${m.id}')">Refill PO</button>
+                  <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="openMaterialModal('${m.id}')">Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        }
+      </div>
+    `;
+  } else {
+    const mvs = state.movements.filter(mv => ui.ledgerFilter === 'ALL' || mv.type === ui.ledgerFilter);
+    content = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <div class="chip-row" style="padding-bottom:0;">
+          <button class="chip ${ui.ledgerFilter === 'ALL' ? 'active' : ''}" onclick="ui.ledgerFilter='ALL';renderStock()">All (${state.movements.length})</button>
+          <button class="chip ${ui.ledgerFilter === 'ISSUE' ? 'active' : ''}" onclick="ui.ledgerFilter='ISSUE';renderStock()">Issued</button>
+          <button class="chip ${ui.ledgerFilter === 'INWARD' ? 'active' : ''}" onclick="ui.ledgerFilter='INWARD';renderStock()">Inward</button>
+          <button class="chip ${ui.ledgerFilter === 'PO_RECEIPT' ? 'active' : ''}" onclick="ui.ledgerFilter='PO_RECEIPT';renderStock()">PO Receipts</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="exportLedgerCSV()">Export CSV</button>
+      </div>
+      <div class="card">
+        ${mvs.length === 0 ? `<div class="muted small">No stock movements recorded yet.</div>` :
+          mvs.map(mv => {
+            const isOut = mv.type === 'ISSUE';
+            return `
+              <div class="list-row">
+                <div style="min-width:0;">
+                  <div style="font-weight:700;">${esc(mv.materialName)}</div>
+                  <div class="xs muted">${esc(mv.type)} · Ref: <strong>${esc(mv.ref)}</strong> · ${esc(mv.note)}</div>
+                  <div class="xs muted">${esc(mv.date)}</div>
+                </div>
+                <span class="badge ${isOut ? 'badge-danger' : 'badge-ok'} mono">${isOut ? '-' : '+'}${mv.qty} ${esc(mv.unit)}</span>
+              </div>
+            `;
+          }).join('')
+        }
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="subtabs">
+      <button class="subtab ${ui.stockSubtab === 'inventory' ? 'active' : ''}" onclick="ui.stockSubtab='inventory';renderStock()">Stock Inventory (${state.stock.length})</button>
+      <button class="subtab ${ui.stockSubtab === 'ledger' ? 'active' : ''}" onclick="ui.stockSubtab='ledger';renderStock()">Movement Ledger (${state.movements.length})</button>
+    </div>
+    ${content}
+  `;
+}
+
+function openStockMoveModal(matId, type) {
+  const m = state.stock.find(x => x.id === matId);
+  if (!m) return;
+  const isOut = type === 'ISSUE';
+  openModal(isOut ? `Issue Material — ${m.name}` : `Stock Inward — ${m.name}`, `
+    <div class="small muted" style="margin-bottom:10px;">Current Balance: <strong style="color:var(--text);">${m.qty} ${esc(m.unit)}</strong> (ROL: ${m.rol})</div>
+    <div class="form-group">
+      <label class="form-label">Quantity (${esc(m.unit)})</label>
+      <input class="input" type="number" id="smQty" min="0.1" step="any" placeholder="Enter quantity" autofocus />
+    </div>
+    ${isOut ? `
+      <div class="form-group">
+        <label class="form-label">Link to Work Order (Optional)</label>
+        <select id="smJob">
+          <option value="">General Shop Floor / Maintenance</option>
+          ${state.jobs.map(j => `<option value="${j.id}">${esc(j.code)} · ${esc(j.item)}</option>`).join('')}
+        </select>
+      </div>
+    ` : `
+      <div class="form-group">
+        <label class="form-label">GRN / Supplier Bill / DC Ref</label>
+        <input class="input" id="smRef" value="GRN-${Math.floor(100 + Math.random()*900)}" />
+      </div>
+    `}
+    <div class="form-group">
+      <label class="form-label">Remarks</label>
+      <input class="input" id="smNote" placeholder="${isOut ? 'e.g., Issued to Welding Bay 1' : 'e.g., Verified weight at gate'}" />
+    </div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn ${isOut ? 'btn-danger' : 'btn-ok'}" onclick="commitStockMove('${m.id}','${type}')">${isOut ? 'Confirm Issue' : 'Add to Stock'}</button>
+  `);
+}
+
+function commitStockMove(matId, type) {
+  const m = state.stock.find(x => x.id === matId);
+  const qty = Number(document.getElementById('smQty').value);
+  if (!m || !qty || qty <= 0) return showToast('Enter valid quantity');
+  const note = document.getElementById('smNote').value.trim();
+  let ref = '';
+
+  if (type === 'ISSUE') {
+    m.qty = Math.max(0, +(m.qty - qty).toFixed(2));
+    const jobId = document.getElementById('smJob').value;
+    const job = state.jobs.find(j => j.id === jobId);
+    ref = job ? job.code : 'FLOOR-ISSUE';
+    if (job) {
+      job.materialsIssued = job.materialsIssued || [];
+      job.materialsIssued.unshift({ materialId: m.id, name: m.name, qty, unit: m.unit, date: todayISO(0) });
+    }
+  } else {
+    m.qty = +(m.qty + qty).toFixed(2);
+    ref = document.getElementById('smRef').value.trim() || 'INWARD';
+  }
+
+  state.movements.unshift({
+    id: uid('mv'), date: nowStamp(), type,
+    materialId: m.id, materialName: m.name, qty, unit: m.unit,
+    ref, note: note || (type === 'ISSUE' ? 'Shop floor issue' : 'Direct inward receipt')
+  });
+  saveState();
+  closeModal();
+  renderActiveView();
+  showToast(`${type === 'ISSUE' ? 'Issued' : 'Added'} ${qty} ${m.unit} · New stock: ${m.qty}`);
+}
+
+function openMaterialModal(editId = null) {
+  const m = editId ? state.stock.find(x => x.id === editId) : null;
+  openModal(m ? 'Edit Raw Material' : 'Add Raw Material', `
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Item Code</label>
+        <input class="input" id="fmCode" value="${esc(m?.code || 'MAT-' + (state.stock.length + 1))}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rack / Store Location</label>
+        <input class="input" id="fmLoc" value="${esc(m?.location || 'Rack A')}" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Material Name</label>
+      <input class="input" id="fmName" value="${esc(m?.name || '')}" placeholder="e.g., 50×50×1.6mm MS SHS Pipe" />
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="fmCat">${CATEGORIES.map(c => `<option ${m?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unit</label>
+        <input class="input" id="fmUnit" value="${esc(m?.unit || 'lengths')}" placeholder="lengths / sheets / kg / pcs" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Specification</label>
+      <input class="input" id="fmSpec" value="${esc(m?.spec || '')}" placeholder="6m Standard Length · 18G" />
+    </div>
+    <div class="form-grid-3">
+      <div class="form-group"><label class="form-label">Current Qty</label><input class="input" type="number" step="any" id="fmQty" value="${m ? m.qty : 0}" /></div>
+      <div class="form-group"><label class="form-label">Reorder (ROL)</label><input class="input" type="number" step="any" id="fmRol" value="${m ? m.rol : 15}" /></div>
+      <div class="form-group"><label class="form-label">Order Qty (MOQ)</label><input class="input" type="number" step="any" id="fmMoq" value="${m ? m.moq : 30}" /></div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group"><label class="form-label">Unit Rate (₹)</label><input class="input" type="number" step="any" id="fmRate" value="${m ? m.rate : 0}" /></div>
+      <div class="form-group">
+        <label class="form-label">Preferred Vendor</label>
+        <select id="fmVendor">${state.vendors.map(v => `<option value="${v.id}" ${m?.vendorId === v.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+      </div>
+    </div>
+  `, `
+    ${m ? `<button class="btn btn-danger" style="margin-right:auto;" onclick="deleteMaterial('${m.id}')">Delete</button>` : ''}
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveMaterial('${editId || ''}')">Save Item</button>
+  `);
+}
+
+function saveMaterial(editId) {
+  const name = document.getElementById('fmName').value.trim();
+  if (!name) return showToast('Enter material name');
+  const obj = {
+    id: editId || uid('m'),
+    code: document.getElementById('fmCode').value.trim(),
+    name,
+    category: document.getElementById('fmCat').value,
+    spec: document.getElementById('fmSpec').value.trim(),
+    unit: document.getElementById('fmUnit').value.trim() || 'pcs',
+    qty: Number(document.getElementById('fmQty').value) || 0,
+    rol: Number(document.getElementById('fmRol').value) || 10,
+    moq: Number(document.getElementById('fmMoq').value) || 20,
+    rate: Number(document.getElementById('fmRate').value) || 0,
+    vendorId: document.getElementById('fmVendor').value,
+    location: document.getElementById('fmLoc').value.trim()
+  };
+  if (editId) {
+    const idx = state.stock.findIndex(x => x.id === editId);
+    if (idx >= 0) state.stock[idx] = obj;
+  } else {
+    state.stock.unshift(obj);
+  }
+  saveState();
+  closeModal();
+  renderActiveView();
+  showToast('Material saved');
+}
+
+function deleteMaterial(id) {
+  if (!confirm('Remove this raw material from stock list?')) return;
+  state.stock = state.stock.filter(m => m.id !== id);
+  saveState();
+  closeModal();
+  renderActiveView();
+  showToast('Material deleted');
+}
+
+// ===================== 4. PURCHASE ORDERS & VENDORS =====================
+function renderOrders() {
+  const el = document.getElementById('view-orders');
+
+  let content = '';
+  if (ui.ordersSubtab === 'pos') {
+    const filtered = state.pos.filter(p => ui.poStatusFilter === 'ALL' || p.status === ui.poStatusFilter);
+    content = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <div class="chip-row" style="padding-bottom:0;">
+          <button class="chip ${ui.poStatusFilter === 'ALL' ? 'active' : ''}" onclick="ui.poStatusFilter='ALL';renderOrders()">All (${state.pos.length})</button>
+          <button class="chip ${ui.poStatusFilter === 'Draft' ? 'active' : ''}" onclick="ui.poStatusFilter='Draft';renderOrders()">Draft</button>
+          <button class="chip ${ui.poStatusFilter === 'Ordered' ? 'active' : ''}" onclick="ui.poStatusFilter='Ordered';renderOrders()">Ordered</button>
+          <button class="chip ${ui.poStatusFilter === 'Received' ? 'active' : ''}" onclick="ui.poStatusFilter='Received';renderOrders()">Received</button>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openPOModal()">+ Create PO</button>
+      </div>
+
+      <div class="cards-grid">
+        ${filtered.length === 0 ? `<div class="card muted">No Purchase Orders in this status.</div>` :
+          filtered.map(po => {
+            const v = getVendor(po.vendorId);
+            const tot = poTotals(po);
+            const stCls = po.status === 'Received' ? 'badge-ok' : po.status === 'Ordered' ? 'badge-warn' : 'badge-neutral';
+            return `
+              <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                      <span class="mono" style="font-weight:800;color:var(--primary);">${esc(po.poNo)}</span>
+                      <span class="badge ${stCls}">${esc(po.status)}</span>
+                    </div>
+                    <div style="font-weight:800;font-size:15px;margin-top:3px;">${esc(v.name)}</div>
+                    <div class="xs muted">PO Date: ${esc(po.date)} · Expected: ${esc(po.expectedDate)}</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-size:18px;font-weight:800;" class="mono">${inr(tot.grand)}</div>
+                    <div class="xs muted">Incl. ${po.gstRate}% GST</div>
+                  </div>
+                </div>
+
+                <div style="margin:10px 0;padding:8px 10px;border-radius:10px;background:var(--card-elevated);font-size:12px;">
+                  ${po.items.map(it => `
+                    <div style="display:flex;justify-content:space-between;padding:2px 0;">
+                      <span>${esc(it.name)} × <strong>${it.qty} ${esc(it.unit)}</strong></span>
+                      <span class="mono muted">${inr(it.qty * it.rate)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="btn-row">
+                  ${po.status === 'Draft' ? `<button class="btn btn-primary btn-sm" onclick="setPOStatus('${po.id}','Ordered')">Mark Ordered</button>` : ''}
+                  ${po.status !== 'Received' ? `<button class="btn btn-ok btn-sm" onclick="receivePO('${po.id}')">✓ Receive Stock</button>` : ''}
+                  <button class="btn btn-wa btn-sm" onclick="sharePOWhatsApp('${po.id}')">WhatsApp</button>
+                  <button class="btn btn-outline btn-sm" onclick="printPOSlip('${po.id}')">Print Slip</button>
+                  <button class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deletePO('${po.id}')">✕</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        }
+      </div>
+    `;
+  } else {
+    content = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div class="small muted">Supplier directory for steel pipes, sheets, hardware & consumables</div>
+        <button class="btn btn-primary btn-sm" onclick="openVendorModal()">+ Vendor</button>
+      </div>
+      <div class="cards-grid">
+        ${state.vendors.map(v => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-weight:800;font-size:15px;">${esc(v.name)}</div>
+                <div class="xs muted">${esc(v.category)} · Lead: ${v.leadDays}d · ${esc(v.terms)}</div>
+                <div class="xs mono muted" style="margin-top:4px;">Contact: ${esc(v.contact)} · GSTIN: ${esc(v.gstin || 'N/A')}</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="openVendorModal('${v.id}')">Edit</button>
+            </div>
+            <div class="btn-row" style="margin-top:12px;">
+              <a class="btn btn-soft btn-sm" style="text-decoration:none;" href="tel:${esc(v.phone)}">📞 Call</a>
+              <a class="btn btn-wa btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/91${esc(v.phone.replace(/\D/g,''))}">WhatsApp</a>
+              <button class="btn btn-accent btn-sm" style="margin-left:auto;" onclick="openPOModal(null,'${v.id}')">+ New PO</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="subtabs">
+      <button class="subtab ${ui.ordersSubtab === 'pos' ? 'active' : ''}" onclick="ui.ordersSubtab='pos';renderOrders()">Purchase Orders (${state.pos.length})</button>
+      <button class="subtab ${ui.ordersSubtab === 'vendors' ? 'active' : ''}" onclick="ui.ordersSubtab='vendors';renderOrders()">Vendors (${state.vendors.length})</button>
+    </div>
+    ${content}
+  `;
+}
+
+let tempPOItems = [];
+function openPOModal(prefillMatId = null, prefillVendorId = null) {
+  const mat = prefillMatId ? state.stock.find(m => m.id === prefillMatId) : null;
+  const vendorId = prefillVendorId || (mat ? mat.vendorId : (state.vendors[0]?.id || ''));
+  tempPOItems = mat
+    ? [{ materialId: mat.id, name: mat.name, qty: mat.moq || 20, unit: mat.unit, rate: mat.rate }]
+    : (state.stock[0] ? [{ materialId: state.stock[0].id, name: state.stock[0].name, qty: state.stock[0].moq || 10, unit: state.stock[0].unit, rate: state.stock[0].rate }] : []);
+
+  const nextNo = `PO-2612-${104 + state.pos.length + 1}`;
+  openModal('Create GST Purchase Order', `
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label">PO Number</label>
+        <input class="input" id="fPoNo" value="${nextNo}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Expected Delivery</label>
+        <input class="input" type="date" id="fPoExp" value="${todayISO(2)}" />
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Supplier / Vendor</label>
+        <select id="fPoVendor">
+          ${state.vendors.map(v => `<option value="${v.id}" ${v.id === vendorId ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">GST Slab (%)</label>
+        <select id="fPoGst" onchange="renderPOItemsBuilder()">
+          <option value="18" selected>18% (Steel / Hardware)</option>
+          <option value="12">12%</option>
+          <option value="5">5%</option>
+          <option value="28">28%</option>
+          <option value="0">0% (Exempt)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <label class="form-label" style="margin:0;">Order Line Items</label>
+        <button class="btn btn-soft btn-sm" onclick="addTempPOItem()">+ Add Line</button>
+      </div>
+      <div id="poItemsWrap"></div>
+    </div>
+
+    <div id="poTotalsBox" style="padding:10px 12px;border-radius:12px;background:var(--card-elevated);margin-bottom:10px;font-size:13px;"></div>
+
+    <div class="form-group">
+      <label class="form-label">Delivery & Payment Notes</label>
+      <input class="input" id="fPoNotes" value="Deliver to factory store gate with GST Tax Invoice." />
+    </div>
+  `, `
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveNewPO()">Create PO</button>
+  `);
+  renderPOItemsBuilder();
+}
+
+function renderPOItemsBuilder() {
+  const wrap = document.getElementById('poItemsWrap');
+  const box = document.getElementById('poTotalsBox');
+  if (!wrap || !box) return;
+  wrap.innerHTML = tempPOItems.map((it, i) => `
+    <div style="padding:9px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--input-bg);">
+      <div style="display:flex;gap:6px;margin-bottom:6px;">
+        <select onchange="onPOItemSelect(${i}, this.value)" style="flex:1;">
+          ${state.stock.map(m => `<option value="${m.id}" ${it.materialId === m.id ? 'selected' : ''}>${esc(m.name)} (${esc(m.unit)})</option>`).join('')}
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="tempPOItems.splice(${i},1);renderPOItemsBuilder()">✕</button>
+      </div>
+      <div class="form-grid-2">
+        <input class="input" type="number" min="1" step="any" value="${it.qty}" placeholder="Qty" oninput="tempPOItems[${i}].qty=Number(this.value)||0;updatePOTotalsOnly()" />
+        <input class="input" type="number" min="0" step="any" value="${it.rate}" placeholder="Rate ₹" oninput="tempPOItems[${i}].rate=Number(this.value)||0;updatePOTotalsOnly()" />
+      </div>
+    </div>
+  `).join('');
+  updatePOTotalsOnly();
+}
+
+function onPOItemSelect(idx, matId) {
+  const m = state.stock.find(x => x.id === matId);
+  if (!m) return;
+  tempPOItems[idx] = { materialId: m.id, name: m.name, qty: m.moq || 10, unit: m.unit, rate: m.rate };
+  renderPOItemsBuilder();
+}
+
+function addTempPOItem() {
+  const m = state.stock[0];
+  if (!m) return showToast('Add materials in Stock first');
+  tempPOItems.push({ materialId: m.id, name: m.name, qty: m.moq || 10, unit: m.unit, rate: m.rate });
+  renderPOItemsBuilder();
+}
+
+function updatePOTotalsOnly() {
+  const box = document.getElementById('poTotalsBox');
+  if (!box) return;
+  const gstRate = Number(document.getElementById('fPoGst')?.value || 18);
+  const sub = tempPOItems.reduce((s, it) => s + (Number(it.qty) * Number(it.rate)), 0);
+  const gst = sub * (gstRate / 100);
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span class="mono">${inr(sub)}</span></div>
+    <div style="display:flex;justify-content:space-between;" class="muted"><span>GST (${gstRate}%)</span><span class="mono">${inr(gst)}</span></div>
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-top:5px;padding-top:5px;border-top:1px solid var(--border);"><span>Grand Total</span><span class="mono" style="color:var(--primary);">${inr(sub + gst)}</span></div>
+  `;
+}
+
+function saveNewPO() {
+  const validItems = tempPOItems.filter(it => it.qty > 0);
+  if (validItems.length === 0) return showToast('Add at least one item with quantity');
+  state.pos.unshift({
+    id: uid('po'),
+    poNo: document.getElementById('fPoNo').value.trim() || 'PO-' + Date.now().toString().slice(-4),
+    date: todayISO(0),
+    expectedDate: document.getElementById('fPoExp').value || todayISO(2),
+    vendorId: document.getElementById('fPoVendor').value,
+    status: 'Ordered',
+    gstRate: Number(document.getElementById('fPoGst').value) || 0,
+    notes: document.getElementById('fPoNotes').value.trim(),
+    items: validItems
+  });
+  saveState();
+  closeModal();
+  ui.ordersSubtab = 'pos';
+  switchTab('orders');
+  showToast('Purchase Order created');
+}
+
+function setPOStatus(poId, status) {
+  const po = state.pos.find(p => p.id === poId);
+  if (!po) return;
+  po.status = status;
+  saveState();
+  renderOrders();
+  showToast(`${po.poNo} marked ${status}`);
+}
+
+function receivePO(poId) {
+  const po = state.pos.find(p => p.id === poId);
+  if (!po || po.status === 'Received') return;
+  if (!confirm(`Mark ${po.poNo} as Received and auto-add all items to Raw Stock?`)) return;
+  po.status = 'Received';
+  po.items.forEach(it => {
+    const m = state.stock.find(x => x.id === it.materialId);
+    if (m) {
+      m.qty = +(Number(m.qty) + Number(it.qty)).toFixed(2);
+      m.rate = Number(it.rate) || m.rate;
+      state.movements.unshift({
+        id: uid('mv'), date: nowStamp(), type: 'PO_RECEIPT',
+        materialId: m.id, materialName: m.name, qty: it.qty, unit: it.unit,
+        ref: po.poNo, note: `Received from ${getVendor(po.vendorId).name}`
+      });
+    }
+  });
+  saveState();
+  renderActiveView();
+  showToast(`${po.poNo} received · Stock updated!`);
+}
+
+function deletePO(poId) {
+  if (!confirm('Delete this Purchase Order?')) return;
+  state.pos = state.pos.filter(p => p.id !== poId);
+  saveState();
+  renderOrders();
+  showToast('PO deleted');
+}
+
+function sharePOWhatsApp(poId) {
+  const po = state.pos.find(p => p.id === poId);
+  if (!po) return;
+  const v = getVendor(po.vendorId);
+  const tot = poTotals(po);
+  const lines = [
+    `*PURCHASE ORDER: ${po.poNo}*`,
+    `From: ${state.companyName}`,
+    `To: ${v.name}`,
+    `Date: ${po.date} | Expected: ${po.expectedDate}`,
+    `----------------------------`,
+    ...po.items.map((it, i) => `${i + 1}. ${it.name} — *${it.qty} ${it.unit}* @ ${inr(it.rate)} = ${inr(it.qty * it.rate)}`),
+    `----------------------------`,
+    `Subtotal: ${inr(tot.sub)}`,
+    `GST (${po.gstRate}%): ${inr(tot.gst)}`,
+    `*Grand Total: ${inr(tot.grand)}*`,
+    po.notes ? `Note: ${po.notes}` : '',
+    `Please confirm dispatch schedule.`
+  ].filter(Boolean).join('\n');
+
+  const phone = (v.phone || '').replace(/\D/g, '');
+  const url = phone ? `https://wa.me/91${phone}?text=${encodeURIComponent(lines)}` : `https://wa.me/?text=${encodeURIComponent(lines)}`;
+  window.open(url, '_blank');
+}
+
+function printPOSlip(poId) {
+  const po = state.pos.find(p => p.id === poId);
+  if (!po) return;
+  const v = getVendor(po.vendorId);
+  const tot = poTotals(po);
+  const area = document.getElementById('printSlipArea');
+  area.innerHTML = `
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;">
+      <div>
+        <h2 style="margin:0;">${esc(state.companyName)}</h2>
+        <div>Production & Purchase Department</div>
+      </div>
+      <div style="text-align:right;">
+        <h3 style="margin:0;">PURCHASE ORDER</h3>
+        <div><strong>PO #:</strong> ${esc(po.poNo)}</div>
+        <div><strong>Date:</strong> ${esc(po.date)}</div>
+        <div><strong>Expected By:</strong> ${esc(po.expectedDate)}</div>
+      </div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <strong>Supplier:</strong> ${esc(v.name)}<br/>
+      <strong>Contact:</strong> ${esc(v.contact)} · Ph: ${esc(v.phone)}<br/>
+      <strong>GSTIN:</strong> ${esc(v.gstin || 'N/A')} · <strong>Terms:</strong> ${esc(v.terms || 'Standard')}
+    </div>
+    <table class="po-slip-table">
+      <thead><tr><th>#</th><th>Material Description</th><th>Qty</th><th>Unit</th><th>Rate (₹)</th><th>Amount (₹)</th></tr></thead>
+      <tbody>
+        ${po.items.map((it, idx) => `
+          <tr>
+            <td>${idx + 1}</td><td>${esc(it.name)}</td><td>${it.qty}</td>
+            <td>${esc(it.unit)}</td><td>${inr(it.rate)}</td><td>${inr(it.qty * it.rate)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    <div style="max-width:280px;margin-left:auto;">
+      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal:</span><strong>${inr(tot.sub)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>GST (${po.gstRate}%):</span><strong>${inr(tot.gst)}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid #111;font-size:15px;"><span>Grand Total:</span><strong>${inr(tot.grand)}</strong></div>
+    </div>
+    <div style="margin-top:16px;"><strong>Remarks:</strong> ${esc(po.notes || 'Standard quality & weight check applies.')}</div>
+    <div style="display:flex;justify-content:space-between;margin-top:50px;">
+      <div>_______________________<br/>Production Coordinator</div>
+      <div>_______________________<br/>Authorized Signatory</div>
+    </div>
+  `;
+  window.print();
+}
+
+function openVendorModal(editId = null) {
+  const v = editId ? state.vendors.find(x => x.id === editId) : null;
+  openModal(v ? 'Edit Vendor' : 'Add Supplier / Vendor', `
+    <div class="form-group"><label class="form-label">Company Name</label><input class="input" id="fvName" value="${esc(v?.name || '')}" placeholder="e.g., Kerala Steel Distributors" /></div>
+    <div class="form-grid-2">
+      <div class="form-group"><label class="form-label">Contact Person</label><input class="input" id="fvContact" value="${esc(v?.contact || '')}" /></div>
+      <div class="form-group"><label class="form-label">Phone (10-digit)</label><input class="input" id="fvPhone" value="${esc(v?.phone || '')}" /></div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group"><label class="form-label">GSTIN</label><input class="input" id="fvGstin" value="${esc(v?.gstin || '')}" /></div>
+      <div class="form-group"><label class="form-label">Category</label><select id="fvCat">${CATEGORIES.map(c => `<option ${v?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group"><label class="form-label">Lead Time (Days)</label><input class="input" type="number" id="fvLead" value="${v?.leadDays || 2}" /></div>
+      <div class="form-group"><label class="form-label">Payment Terms</label><input class="input" id="fvTerms" value="${esc(v?.terms || '15 Days Credit')}" /></div>
+    </div>
+  `, `
+    ${v ? `<button class="btn btn-danger" style="margin-right:auto;" onclick="deleteVendor('${v.id}')">Delete</button>` : ''}
+    <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveVendor('${editId || ''}')">Save Vendor</button>
+  `);
+}
+
+function saveVendor(editId) {
+  const name = document.getElementById('fvName').value.trim();
+  if (!name) return showToast('Enter vendor name');
+  const obj = {
+    id: editId || uid('v'),
+    name,
+    contact: document.getElementById('fvContact').value.trim(),
+    phone: document.getElementById('fvPhone').value.trim(),
+    gstin: document.getElementById('fvGstin').value.trim().toUpperCase(),
+    category: document.getElementById('fvCat').value,
+    leadDays: Number(document.getElementById('fvLead').value) || 2,
+    terms: document.getElementById('fvTerms').value.trim()
+  };
+  if (editId) {
+    const idx = state.vendors.findIndex(x => x.id === editId);
+    if (idx >= 0) state.vendors[idx] = obj;
+  } else {
+    state.vendors.unshift(obj);
+  }
+  saveState();
+  closeModal();
+  renderOrders();
+  showToast('Vendor saved');
+}
+
+function deleteVendor(id) {
+  if (!confirm('Remove this vendor?')) return;
+  state.vendors = state.vendors.filter(v => v.id !== id);
+  saveState();
+  closeModal();
+  renderOrders();
+  showToast('Vendor deleted');
+}
+
+// ===================== 5. SHOP-FLOOR TOOLKIT =====================
+function renderToolkit() {
+  const el = document.getElementById('view-toolkit');
+  let body = '';
+
+  if (ui.toolkitSubtab === 'checklist') {
+    const done = state.checklist.filter(c => c.done).length;
+    const pct = Math.round((done / Math.max(1, state.checklist.length)) * 100);
+    const shifts = ['Morning', 'Mid-Day', 'EOD'];
+    body = `
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div>
+            <div class="section-title">Daily Shop-Floor Checklist</div>
+            <div class="xs muted">${done} of ${state.checklist.length} shift checks completed (${pct}%)</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="resetChecklist()">Reset Day</button>
+        </div>
+        <div class="prog-track"><div class="prog-fill ok" style="width:${pct}%;"></div></div>
+      </div>
+
+      <div style="display:flex;gap:7px;margin-bottom:12px;">
+        <select id="newTaskShift" style="width:110px;flex-shrink:0;"><option>Morning</option><option>Mid-Day</option><option>EOD</option></select>
+        <input class="input" id="newTaskText" placeholder="Add daily floor task..." />
+        <button class="btn btn-primary" onclick="addChecklistTask()">Add</button>
+      </div>
+
+      ${shifts.map(sh => {
+        const list = state.checklist.filter(c => c.shift === sh);
+        if (!list.length) return '';
+        return `
+          <div class="xs muted" style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;margin:12px 0 6px;">${sh} Shift</div>
+          ${list.map(c => `
+            <div class="check-item ${c.done ? 'done' : ''}" onclick="toggleChecklist('${c.id}')">
+              <div class="check-box">${c.done ? '✓' : ''}</div>
+              <div class="check-text" style="flex:1;">${esc(c.text)}</div>
+              <button class="icon-btn" style="width:28px;height:28px;font-size:11px;" onclick="event.stopPropagation();removeChecklist('${c.id}')">✕</button>
+            </div>
+          `).join('')}
+        `;
+      }).join('')}
+    `;
+  } else if (ui.toolkitSubtab === 'calc') {
+    body = `
+      <div class="card">
+        <div class="section-title" style="margin-bottom:4px;">Steel Weight & Material Cost Estimator</div>
+        <div class="xs muted" style="margin-bottom:12px;">Instant theoretical weight & GST cost calculator for steel furniture fabrication</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label">Section / Shape</label>
+            <select id="calcShape" onchange="updateCalcInputs();runSteelCalc()">
+              <option value="rhs">RHS / SHS Hollow Pipe</option>
+              <option value="round">Round Pipe / Tube</option>
+              <option value="sheet">CRCA / SS Sheet</option>
+              <option value="flat">Flat Bar / Strip</option>
+              <option value="angle">L-Angle Section</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Material Grade (Density)</label>
+            <select id="calcMat" onchange="runSteelCalc()">
+              <option value="7.85">MS / CRCA (7.85 g/cm³)</option>
+              <option value="7.93">SS 304 (7.93 g/cm³)</option>
+              <option value="7.98">SS 316 (7.98 g/cm³)</option>
+              <option value="2.70">Aluminium (2.70 g/cm³)</option>
+            </select>
+          </div>
+        </div>
+        <div id="calcDimInputs" class="form-grid-3"></div>
+        <div class="form-grid-3" style="margin-top:4px;">
+          <div class="form-group"><label class="form-label">Length (m) / Sheet Len (mm)</label><input class="input" type="number" id="calcLen" value="6" step="any" oninput="runSteelCalc()" /></div>
+          <div class="form-group"><label class="form-label">Quantity (pcs)</label><input class="input" type="number" id="calcQty" value="10" min="1" oninput="runSteelCalc()" /></div>
+          <div class="form-group"><label class="form-label">Rate (₹ / kg)</label><input class="input" type="number" id="calcRate" value="76" step="any" oninput="runSteelCalc()" /></div>
+        </div>
+
+        <div id="calcOutput" style="margin-top:10px;padding:14px;border-radius:14px;background:var(--card-elevated);border:1px solid var(--border);"></div>
+      </div>
+    `;
+  } else if (ui.toolkitSubtab === 'cutlist') {
+    const cl = state.cutList;
+    body = `
+      <div class="card" style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>
+            <div class="section-title">1D Pipe Cut-List Optimizer</div>
+            <div class="xs muted">Minimize 6m hollow section scrap with kerf & end-trim allowance</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="loadSampleCuts()">Sample</button>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-group"><label class="form-label">Stock Length (mm)</label><input class="input" type="number" id="clStock" value="${cl.stockLen}" onchange="saveCutSettings()" /></div>
+          <div class="form-group"><label class="form-label">Saw Kerf (mm)</label><input class="input" type="number" id="clKerf" value="${cl.kerf}" onchange="saveCutSettings()" /></div>
+          <div class="form-group"><label class="form-label">End Trim (mm)</label><input class="input" type="number" id="clTrim" value="${cl.trim}" onchange="saveCutSettings()" /></div>
+        </div>
+
+        <div class="small" style="font-weight:800;margin:6px 0;">Required Cut Lengths</div>
+        <div id="cutRows">
+          ${cl.cuts.map((c, idx) => `
+            <div style="display:grid;grid-template-columns:1fr 74px 1fr 34px;gap:6px;margin-bottom:7px;">
+              <input class="input" type="number" value="${c.len}" placeholder="mm" onchange="updateCutRow(${idx},'len',Number(this.value))" />
+              <input class="input" type="number" value="${c.qty}" placeholder="Qty" onchange="updateCutRow(${idx},'qty',Number(this.value))" />
+              <input class="input" value="${esc(c.label || '')}" placeholder="Part name" onchange="updateCutRow(${idx},'label',this.value)" />
+              <button class="btn btn-danger btn-sm" style="padding:0;" onclick="removeCutRow(${idx})">✕</button>
+            </div>
+          `).join('')}
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn-outline btn-sm" onclick="addCutRow()">+ Add Cut Size</button>
+          <button class="btn btn-primary btn-sm" onclick="runCutOptimizer()">Optimize Bars</button>
+        </div>
+      </div>
+
+      <div id="cutOptimizerResult"></div>
+    `;
+  } else {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    body = `
+      <div class="card" style="margin-bottom:12px;">
+        <div class="section-title" style="margin-bottom:8px;">Android PWA & Offline Status</div>
+        <div class="list-row"><span>Display Mode</span><span class="badge ${isStandalone ? 'badge-ok' : 'badge-primary'}">${isStandalone ? 'Installed Standalone App' : 'Browser Mode'}</span></div>
+        <div class="list-row"><span>Offline Engine (Service Worker)</span><span class="badge badge-ok" id="swStatusBadge">${esc(ui.swStatus)}</span></div>
+        <div class="list-row"><span>Company Name (for PO Slips)</span>
+          <input class="input" style="max-width:210px;padding:6px 10px;" value="${esc(state.companyName)}" onchange="state.companyName=this.value;saveState();showToast('Company name saved')" />
+        </div>
+        <div style="margin-top:12px;" class="btn-row">
+          <button class="btn btn-primary btn-sm" onclick="triggerInstall()">Install to Home Screen</button>
+          <button class="btn btn-outline btn-sm" onclick="toggleTheme()">Switch Dark / Light Theme</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-bottom:4px;">Local Data Backup & Export</div>
+        <div class="xs muted" style="margin-bottom:12px;">All records stay privately on your phone. Export a JSON backup weekly to Google Drive or WhatsApp.</div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" onclick="exportBackupJSON()">⬇ Export Full Backup (.json)</button>
+          <button class="btn btn-soft btn-sm" onclick="document.getElementById('importFile').click()">⬆ Restore Backup (.json)</button>
+          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+          <button class="btn btn-outline btn-sm" onclick="exportStockCSV()">Export Stock CSV</button>
+        </div>
+        <div class="btn-row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+          <button class="btn btn-outline btn-sm" onclick="resetDemoData()">Restore Sample Data</button>
+          <button class="btn btn-danger btn-sm" onclick="clearAllData()">Clear All (Start Empty)</button>
+        </div>
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="subtabs">
+      <button class="subtab ${ui.toolkitSubtab === 'checklist' ? 'active' : ''}" onclick="ui.toolkitSubtab='checklist';renderToolkit()">Floor Checklist</button>
+      <button class="subtab ${ui.toolkitSubtab === 'calc' ? 'active' : ''}" onclick="ui.toolkitSubtab='calc';renderToolkit()">Weight & Cost</button>
+      <button class="subtab ${ui.toolkitSubtab === 'cutlist' ? 'active' : ''}" onclick="ui.toolkitSubtab='cutlist';renderToolkit()">1D Cut-List</button>
+      <button class="subtab ${ui.toolkitSubtab === 'settings' ? 'active' : ''}" onclick="ui.toolkitSubtab='settings';renderToolkit()">Backup & App</button>
+    </div>
+    ${body}
+  `;
+
+  if (ui.toolkitSubtab === 'calc') { updateCalcInputs(); runSteelCalc(); }
+  if (ui.toolkitSubtab === 'cutlist') { runCutOptimizer(); }
+}
+
+// Checklist actions
+function toggleChecklist(id) {
+  const c = state.checklist.find(x => x.id === id);
+  if (c) { c.done = !c.done; saveState(); renderToolkit(); }
+}
+function addChecklistTask() {
+  const txt = document.getElementById('newTaskText').value.trim();
+  const shift = document.getElementById('newTaskShift').value;
+  if (!txt) return;
+  state.checklist.push({ id: uid('c'), shift, text: txt, done: false });
+  saveState(); renderToolkit(); showToast('Task added');
+}
+function removeChecklist(id) {
+  state.checklist = state.checklist.filter(c => c.id !== id);
+  saveState(); renderToolkit();
+}
+function resetChecklist() {
+  state.checklist.forEach(c => c.done = false);
+  saveState(); renderToolkit(); showToast('Shift checklist reset');
+}
+
+// Steel Weight & Cost Estimator
+function updateCalcInputs() {
+  const shape = document.getElementById('calcShape')?.value;
+  const wrap = document.getElementById('calcDimInputs');
+  const lenInput = document.getElementById('calcLen');
+  if (!wrap) return;
+  if (shape === 'rhs') {
+    wrap.innerHTML = `
+      <div class="form-group"><label class="form-label">Width W (mm)</label><input class="input" type="number" id="cD1" value="75" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Height H (mm)</label><input class="input" type="number" id="cD2" value="25" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Wall Thick t (mm)</label><input class="input" type="number" id="cD3" value="1.2" step="any" oninput="runSteelCalc()" /></div>
+    `;
+    if (lenInput && Number(lenInput.value) > 100) lenInput.value = 6;
+  } else if (shape === 'round') {
+    wrap.innerHTML = `
+      <div class="form-group"><label class="form-label">Outer Dia OD (mm)</label><input class="input" type="number" id="cD1" value="38" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Wall Thick t (mm)</label><input class="input" type="number" id="cD2" value="1.6" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Info</label><input class="input" value="Tubular" disabled /></div>
+    `;
+    if (lenInput && Number(lenInput.value) > 100) lenInput.value = 6;
+  } else if (shape === 'sheet') {
+    wrap.innerHTML = `
+      <div class="form-group"><label class="form-label">Sheet Width (mm)</label><input class="input" type="number" id="cD1" value="1220" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Thickness t (mm)</label><input class="input" type="number" id="cD2" value="1.2" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Size Ref</label><input class="input" value="8×4 ft = 2440×1220" disabled /></div>
+    `;
+    if (lenInput && Number(lenInput.value) <= 20) lenInput.value = 2440;
+  } else if (shape === 'flat') {
+    wrap.innerHTML = `
+      <div class="form-group"><label class="form-label">Width W (mm)</label><input class="input" type="number" id="cD1" value="40" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Thickness t (mm)</label><input class="input" type="number" id="cD2" value="5" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Section</label><input class="input" value="Flat Bar" disabled /></div>
+    `;
+    if (lenInput && Number(lenInput.value) > 100) lenInput.value = 6;
+  } else {
+    wrap.innerHTML = `
+      <div class="form-group"><label class="form-label">Leg A (mm)</label><input class="input" type="number" id="cD1" value="35" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Leg B (mm)</label><input class="input" type="number" id="cD2" value="35" step="any" oninput="runSteelCalc()" /></div>
+      <div class="form-group"><label class="form-label">Thickness t (mm)</label><input class="input" type="number" id="cD3" value="3" step="any" oninput="runSteelCalc()" /></div>
+    `;
+    if (lenInput && Number(lenInput.value) > 100) lenInput.value = 6;
+  }
+}
+
+function runSteelCalc() {
+  const shape = document.getElementById('calcShape')?.value;
+  const rho = Number(document.getElementById('calcMat')?.value) || 7.85; // g/cm3 -> kg/m = area_mm2 * rho / 1000
+  const d1 = Number(document.getElementById('cD1')?.value) || 0;
+  const d2 = Number(document.getElementById('cD2')?.value) || 0;
+  const d3 = Number(document.getElementById('cD3')?.value) || 0;
+  const len = Number(document.getElementById('calcLen')?.value) || 0;
+  const qty = Number(document.getElementById('calcQty')?.value) || 0;
+  const rate = Number(document.getElementById('calcRate')?.value) || 0;
+
+  let wtPerMeter = 0;
+  let wtPerPiece = 0;
+
+  if (shape === 'rhs') {
+    const areaMm2 = 2 * (d1 + d2 - 2 * d3) * d3;
+    wtPerMeter = Math.max(0, (areaMm2 * rho) / 1000);
+    wtPerPiece = wtPerMeter * len;
+  } else if (shape === 'round') {
+    const areaMm2 = Math.PI * (d1 - d2) * d2;
+    wtPerMeter = Math.max(0, (areaMm2 * rho) / 1000);
+    wtPerPiece = wtPerMeter * len;
+  } else if (shape === 'sheet') {
+    // len in mm, d1 width in mm, d2 thickness in mm
+    const volCm3 = (len * d1 * d2) / 1000;
+    wtPerPiece = Math.max(0, (volCm3 * rho) / 1000);
+    wtPerMeter = len > 0 ? wtPerPiece / (len / 1000) : 0;
+  } else if (shape === 'flat') {
+    const areaMm2 = d1 * d2;
+    wtPerMeter = (areaMm2 * rho) / 1000;
+    wtPerPiece = wtPerMeter * len;
+  } else {
+    const areaMm2 = (d1 + d2 - d3) * d3;
+    wtPerMeter = Math.max(0, (areaMm2 * rho) / 1000);
+    wtPerPiece = wtPerMeter * len;
+  }
+
+  const totalWt = wtPerPiece * qty;
+  const matCost = totalWt * rate;
+  const gst = matCost * 0.18;
+
+  const out = document.getElementById('calcOutput');
+  if (!out) return;
+  out.innerHTML = `
+    <div class="kpi-grid" style="grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
+      <div><div class="xs muted">Weight / Piece</div><div class="mono" style="font-size:18px;font-weight:800;">${wtPerPiece.toFixed(2)} kg</div></div>
+      <div><div class="xs muted">Total Weight (${qty} pcs)</div><div class="mono" style="font-size:18px;font-weight:800;color:var(--primary);">${totalWt.toFixed(2)} kg</div></div>
+      <div><div class="xs muted">Linear Weight</div><div class="mono" style="font-weight:700;">${wtPerMeter.toFixed(3)} kg/m</div></div>
+      <div><div class="xs muted">Cost / Piece (Ex-GST)</div><div class="mono" style="font-weight:700;">${inr(wtPerPiece * rate)}</div></div>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:8px;font-size:13px;">
+      <div style="display:flex;justify-content:space-between;"><span>Material Cost (Ex-GST)</span><strong class="mono">${inr(matCost)}</strong></div>
+      <div style="display:flex;justify-content:space-between;" class="muted"><span>GST @ 18%</span><span class="mono">${inr(gst)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;margin-top:4px;"><span>Total Estimated Cost</span><span class="mono" style="color:var(--ok);">${inr(matCost + gst)}</span></div>
+    </div>
+  `;
+}
+
+// 1D Pipe Cut-List Optimizer (First-Fit Decreasing)
+const CUT_COLORS = ['#38bdf8', '#f59e0b', '#34d399', '#a78bfa', '#fb7185', '#22d3ee', '#facc15', '#60a5fa'];
+
+function saveCutSettings() {
+  state.cutList.stockLen = Number(document.getElementById('clStock').value) || 6000;
+  state.cutList.kerf = Number(document.getElementById('clKerf').value) || 0;
+  state.cutList.trim = Number(document.getElementById('clTrim').value) || 0;
+  saveState();
+  runCutOptimizer();
+}
+function updateCutRow(idx, field, val) {
+  state.cutList.cuts[idx][field] = val;
+  saveState();
+  runCutOptimizer();
+}
+function addCutRow() {
+  state.cutList.cuts.push({ len: 600, qty: 4, label: 'Part ' + (state.cutList.cuts.length + 1) });
+  saveState();
+  renderToolkit();
+}
+function removeCutRow(idx) {
+  state.cutList.cuts.splice(idx, 1);
+  saveState();
+  renderToolkit();
+}
+function loadSampleCuts() {
+  state.cutList = {
+    stockLen: 6000, kerf: 3, trim: 10,
+    cuts: [
+      { len: 1450, qty: 8, label: 'Top Frame' },
+      { len: 720, qty: 12, label: 'Leg Post' },
+      { len: 580, qty: 10, label: 'Cross Rail' },
+      { len: 1180, qty: 4, label: 'Tie Bar' }
+    ]
+  };
+  saveState();
+  renderToolkit();
+}
+
+function runCutOptimizer() {
+  const resEl = document.getElementById('cutOptimizerResult');
+  if (!resEl) return;
+  const stockLen = Number(state.cutList.stockLen) || 6000;
+  const kerf = Math.max(0, Number(state.cutList.kerf) || 0);
+  const trim = Math.max(0, Number(state.cutList.trim) || 0);
+  const usable = stockLen - trim;
+
+  // Color map per unique length
+  const colorMap = {};
+  let cIdx = 0;
+  const pieces = [];
+  let errorMsg = '';
+
+  state.cutList.cuts.forEach(row => {
+    const l = Number(row.len) || 0;
+    const q = Math.floor(Number(row.qty) || 0);
+    if (l <= 0 || q <= 0) return;
+    if (l > usable) { errorMsg = `Cut length ${l}mm exceeds usable stock length (${usable}mm).`; return; }
+    if (!colorMap[l]) colorMap[l] = CUT_COLORS[cIdx++ % CUT_COLORS.length];
+    for (let i = 0; i < q; i++) pieces.push({ len: l, label: row.label || (l + 'mm'), color: colorMap[l] });
+  });
+
+  if (errorMsg) {
+    resEl.innerHTML = `<div class="card" style="border-color:var(--danger);color:var(--danger);">${esc(errorMsg)}</div>`;
+    return;
+  }
+  if (!pieces.length) {
+    resEl.innerHTML = `<div class="card muted small">Add cut lengths above to generate an optimized bar layout.</div>`;
+    return;
+  }
+
+  // First-Fit Decreasing (FFD)
+  pieces.sort((a, b) => b.len - a.len);
+  const bars = [];
+  pieces.forEach(p => {
+    let placed = false;
+    for (const bar of bars) {
+      const needed = bar.cuts.length === 0 ? p.len : p.len + kerf;
+      if (bar.rem >= needed) {
+        bar.cuts.push(p);
+        bar.used += needed;
+        bar.rem -= needed;
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      bars.push({ cuts: [p], used: p.len, rem: usable - p.len });
+    }
+  });
+
+  const totalStock = bars.length * stockLen;
+  const totalNetCuts = pieces.reduce((s, p) => s + p.len, 0);
+  const totalWaste = totalStock - totalNetCuts;
+  const utilPct = ((totalNetCuts / totalStock) * 100).toFixed(1);
+
+  resEl.innerHTML = `
+    <div class="card">
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">
+        <div><div class="xs muted">6m Bars Needed</div><div class="mono" style="font-size:20px;font-weight:800;color:var(--primary);">${bars.length}</div></div>
+        <div><div class="xs muted">Material Usage</div><div class="mono" style="font-size:20px;font-weight:800;color:var(--ok);">${utilPct}%</div></div>
+        <div><div class="xs muted">Scrap + Kerf</div><div class="mono" style="font-size:17px;font-weight:800;color:var(--warn);">${(totalWaste / 1000).toFixed(2)} m</div></div>
+      </div>
+
+      <div class="small" style="font-weight:800;margin-bottom:10px;">Visual Cutting Plan (${pieces.length} cuts across ${bars.length} stock bars)</div>
+      ${bars.map((bar, idx) => {
+        const remDisplay = Math.round(bar.rem);
+        const reusable = remDisplay >= 600;
+        return `
+          <div class="cut-bar-wrap">
+            <div class="cut-bar-meta">
+              <strong>Bar #${idx + 1}</strong>
+              <span class="xs mono ${reusable ? 'badge badge-ok' : 'muted'}">Offcut: ${remDisplay}mm ${reusable ? '(Reusable)' : ''}</span>
+            </div>
+            <div class="cut-bar">
+              ${bar.cuts.map(c => {
+                const wPct = (c.len / stockLen) * 100;
+                return `<div class="cut-seg" style="width:${wPct}%;background:${c.color};" title="${esc(c.label)}: ${c.len}mm">${wPct > 7 ? c.len : ''}</div>`;
+              }).join('')}
+              ${remDisplay > 0 ? `<div class="cut-waste" style="flex:1;" title="Offcut ${remDisplay}mm">${remDisplay > 250 ? remDisplay + 'mm' : ''}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ===================== BACKUP / CSV / RESET =====================
+function downloadBlob(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportBackupJSON() {
+  downloadBlob(`steelflow_backup_${todayISO(0)}.json`, JSON.stringify(state, null, 2), 'application/json');
+  showToast('Full backup JSON downloaded');
+}
+
+function importBackupJSON(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed.stock || !parsed.jobs) throw new Error('Invalid backup file');
+      state = Object.assign(defaultState(), parsed);
+      saveState();
+      renderActiveView();
+      showToast('Backup restored successfully!');
+    } catch (err) {
+      showToast('Invalid backup JSON file');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function exportStockCSV() {
+  const rows = [['Code', 'Material', 'Category', 'Spec', 'Qty', 'Unit', 'ROL', 'MOQ', 'Rate_INR', 'Location', 'Vendor']];
+  state.stock.forEach(m => rows.push([m.code, m.name, m.category, m.spec, m.qty, m.unit, m.rol, m.moq, m.rate, m.location, getVendor(m.vendorId).name]));
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadBlob(`steelflow_stock_${todayISO(0)}.csv`, csv, 'text/csv');
+  showToast('Stock CSV exported');
+}
+
+function exportLedgerCSV() {
+  const rows = [['Date', 'Type', 'Material', 'Qty', 'Unit', 'Reference', 'Remarks']];
+  state.movements.forEach(mv => rows.push([mv.date, mv.type, mv.materialName, mv.qty, mv.unit, mv.ref, mv.note]));
+  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadBlob(`steelflow_ledger_${todayISO(0)}.csv`, csv, 'text/csv');
+  showToast('Movement Ledger CSV exported');
+}
+
+function resetDemoData() {
+  if (!confirm('Restore built-in sample steel furniture factory data? Current entries will be replaced.')) return;
+  state = defaultState();
+  saveState();
+  renderActiveView();
+  showToast('Sample data restored');
+}
+
+function clearAllData() {
+  if (!confirm('Clear all sample jobs, stock, and POs to start completely fresh?')) return;
+  state = {
+    companyName: state.companyName,
+    vendors: [], stock: [], jobs: [], pos: [], movements: [],
+    checklist: defaultState().checklist,
+    cutList: { stockLen: 6000, kerf: 3, trim: 10, cuts: [] }
+  };
+  saveState();
+  renderActiveView();
+  showToast('Workspace cleared — ready for fresh entry');
+}
+
+// ===================== MODAL & QUICK ADD =====================
+function openModal(title, bodyHtml, footHtml = '') {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  document.getElementById('modalFoot').innerHTML = footHtml;
+  document.getElementById('modalBackdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+
+function openQuickAdd() {
+  openModal('Quick Action', `
+    <div style="display:grid;gap:9px;">
+      <button class="btn btn-primary" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openJobCreateModal()">+ New Work Order (8-Stage Pipeline)</button>
+      <button class="btn btn-accent" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openPOModal()">+ Create GST Purchase Order</button>
+      <button class="btn btn-soft" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openMaterialModal()">+ Add Raw Material SKU</button>
+      <button class="btn btn-outline" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openVendorModal()">+ Add Supplier / Vendor</button>
+    </div>
+  `, `<button class="btn btn-outline" onclick="closeModal()">Close</button>`);
+}
+
+// ===================== PWA SERVICE WORKER & INSTALL =====================
+function updateNetworkStatus() {
+  const dot = document.getElementById('netDot');
+  const lbl = document.getElementById('netLabel');
+  if (navigator.onLine) {
+    dot.className = 'status-dot online';
+    lbl.textContent = 'Online · Offline Ready';
+  } else {
+    dot.className = 'status-dot offline';
+    lbl.textContent = 'Offline Mode · Local Data Active';
+  }
+}
+
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  ui.deferredInstallPrompt = e;
+  document.getElementById('installBtn')?.classList.add('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  ui.deferredInstallPrompt = null;
+  document.getElementById('installBtn')?.classList.remove('show');
+  showToast('SteelFlow Pro installed to your Home Screen!');
+});
+
+async function triggerInstall() {
+  if (ui.deferredInstallPrompt) {
+    ui.deferredInstallPrompt.prompt();
+    const res = await ui.deferredInstallPrompt.userChoice;
+    if (res.outcome === 'accepted') showToast('Installing SteelFlow Pro...');
+    ui.deferredInstallPrompt = null;
+    document.getElementById('installBtn')?.classList.remove('show');
+  } else {
+    showToast('In Chrome, tap ⋮ menu → "Install app" or "Add to Home screen"');
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => {
+        ui.swStatus = 'Active · Cached Offline';
+        const el = document.getElementById('railPwaStatus');
+        if (el) el.textContent = 'Offline Cache Active';
+        const b = document.getElementById('swStatusBadge');
+        if (b) b.textContent = ui.swStatus;
+      })
+      .catch(() => {
+        ui.swStatus = 'Host on HTTPS to enable SW';
+      });
+  });
+}
+
+// ===================== BOOT =====================
+applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+updateNetworkStatus();
+renderActiveView();
+</script>
+</body>
+</html>
