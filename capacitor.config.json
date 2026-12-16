@@ -1,6 +1,6 @@
 {
-  "appId": "com.rsthachil.steelflow",
-  "appName": "SteelFlow Pro",
+  "appId": "com.rsthachil.workflowx",
+  "appName": "WorkFlowX",
   "webDir": "www",
   "plugins": {
     "LocalNotifications": {
