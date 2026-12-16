@@ -372,11 +372,15 @@
       overflow: hidden; white-space: nowrap;
     }
 
-    /* Checklist item */
+    /* To-Do / Checklist Item */
     .check-item {
-      display: flex; align-items: center; gap: 11px; padding: 11px 12px;
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
       border-radius: 12px; background: var(--card-elevated); border: 1px solid var(--border);
-      margin-bottom: 8px; cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .todo-tick {
+      width: 21px; height: 21px; margin: 0; flex-shrink: 0;
+      accent-color: var(--ok); cursor: pointer;
     }
     .check-box {
       width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
@@ -385,6 +389,17 @@
     }
     .check-item.done .check-box { background: var(--ok); border-color: var(--ok); color: #052e16; }
     .check-item.done .check-text { text-decoration: line-through; color: var(--text-muted); }
+    .todo-body { flex: 1; min-width: 0; }
+    .todo-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .todo-mini-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); display: grid; place-items: center;
+      font-size: 12px; cursor: pointer;
+    }
+    .todo-mini-btn.del { color: var(--danger); border-color: rgba(239,68,68,0.3); }
+    .todo-edit-wrap { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+    .todo-edit-controls { display: flex; gap: 6px; align-items: center; }
 
     /* Modal / Bottom Sheet */
     .modal-backdrop {
@@ -611,6 +626,8 @@ const CATEGORIES = [
   'Powder Coating & Paints'
 ];
 
+const TODO_TAGS = ['General', 'Morning', 'Mid-Day', 'EOD', 'Cutting', 'Welding', 'Coating', 'Stock / PO'];
+
 function todayISO(offsetDays = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
@@ -764,6 +781,8 @@ let ui = {
   ordersSubtab: 'pos',
   poStatusFilter: 'ALL',
   toolkitSubtab: 'checklist',
+  todoFilter: 'ALL',
+  editingTodoId: null,
   activeJobModalId: null,
   activeJobDetailTab: 'progress',
   deferredInstallPrompt: null,
@@ -852,6 +871,7 @@ const TAB_TITLES = {
 
 function switchTab(tab) {
   ui.tab = tab;
+  ui.editingTodoId = null;
   document.getElementById('topbarTitle').textContent = TAB_TITLES[tab] || 'SteelFlow Pro';
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
   document.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
@@ -881,6 +901,55 @@ function applyTheme(theme) {
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f172a' : '#f1f5f9');
 }
 
+// ===================== SHARED TO-DO RENDERER =====================
+function renderTodoItemsHTML(items) {
+  if (!items.length) {
+    return `<div class="muted small" style="padding:10px 2px;">No tasks in this view. Add one above!</div>`;
+  }
+  return items.map(c => {
+    if (ui.editingTodoId === c.id) {
+      const tagOpts = TODO_TAGS.map(t => `<option value="${esc(t)}" ${(c.shift || 'General') === t ? 'selected' : ''}>${esc(t)}</option>`).join('');
+      return `
+        <div class="check-item">
+          <div class="todo-edit-wrap">
+            <input
+              class="input"
+              id="editTodoInput_${esc(c.id)}"
+              value="${esc(c.text)}"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditTodo('${esc(c.id)}');} if(event.key==='Escape'){cancelEditTodo();}"
+            />
+            <div class="todo-edit-controls">
+              <select id="editTodoShift_${esc(c.id)}" style="max-width:140px;padding:7px 10px;font-size:12px;">${tagOpts}</select>
+              <button type="button" class="btn btn-ok btn-sm" onclick="saveEditTodo('${esc(c.id)}')">Save</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="cancelEditTodo()">Cancel</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="check-item ${c.done ? 'done' : ''}">
+        <input
+          type="checkbox"
+          class="todo-tick"
+          ${c.done ? 'checked' : ''}
+          onchange="toggleChecklist('${esc(c.id)}')"
+          aria-label="Mark task as done"
+        />
+        <div class="todo-body">
+          <div class="check-text">${esc(c.text)}</div>
+          ${c.shift ? `<div style="margin-top:4px;"><span class="badge badge-neutral" style="font-size:10px;padding:2px 7px;">${esc(c.shift)}</span></div>` : ''}
+        </div>
+        <div class="todo-actions">
+          <button type="button" class="todo-mini-btn" title="Edit task" onclick="startEditTodo('${esc(c.id)}')">✎</button>
+          <button type="button" class="todo-mini-btn del" title="Delete task" onclick="removeChecklist('${esc(c.id)}')">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 // ===================== 1. DASHBOARD =====================
 function renderDashboard() {
   const el = document.getElementById('view-dashboard');
@@ -896,7 +965,10 @@ function renderDashboard() {
 
   const doneTasks = state.checklist.filter(c => c.done).length;
   const totalTasks = state.checklist.length || 1;
-  const taskPct = Math.round((doneTasks / totalTasks) * 100);
+  const taskPct = state.checklist.length ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+  // Show pending tasks first on Dashboard To-Do card
+  const dashTodos = [...state.checklist].sort((a, b) => Number(a.done) - Number(b.done));
 
   // Pipeline counts
   const stageCounts = STAGES.map((st, idx) => ({
@@ -968,12 +1040,42 @@ function renderDashboard() {
           <span class="badge badge-ok">${taskPct}%</span>
         </div>
         <div class="kpi-val mono">${doneTasks}<span class="muted" style="font-size:14px;">/${state.checklist.length}</span></div>
-        <div class="kpi-label">Floor Shift Tasks</div>
+        <div class="kpi-label">Floor To-Do List</div>
         <div class="kpi-sub" style="color:var(--ok);">${state.checklist.length - doneTasks} remaining today</div>
       </div>
     </div>
 
-    <div class="two-col" style="margin-top:14px;">
+    <!-- Shop-Floor To-Do List Card -->
+    <div class="card" style="margin-top:14px;">
+      <div class="section-head" style="margin-top:0;">
+        <div>
+          <div class="section-title">Shop-Floor To-Do List</div>
+          <div class="xs muted">${doneTasks} of ${state.checklist.length} done · Tick, edit, or delete tasks</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${doneTasks > 0 ? `<button class="btn btn-outline btn-sm" onclick="clearCompletedTodos()">Clear Done</button>` : ''}
+          <button class="btn btn-soft btn-sm" onclick="ui.toolkitSubtab='checklist';switchTab('toolkit')">Full List</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:7px;margin-bottom:10px;">
+        <select id="dashTaskShift" style="width:112px;flex-shrink:0;">
+          ${TODO_TAGS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+        </select>
+        <input
+          class="input"
+          id="dashTaskText"
+          placeholder="Add a new floor task..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistTask('dashTaskText','dashTaskShift');}"
+        />
+        <button class="btn btn-primary" onclick="addChecklistTask('dashTaskText','dashTaskShift')">Add</button>
+      </div>
+
+      ${renderTodoItemsHTML(dashTodos.slice(0, 6))}
+      ${dashTodos.length > 6 ? `<div class="xs muted" style="text-align:center;margin-top:6px;">Showing 6 of ${dashTodos.length} tasks · <a href="#" style="color:var(--primary);text-decoration:none;font-weight:700;" onclick="event.preventDefault();ui.toolkitSubtab='checklist';switchTab('toolkit')">View all</a></div>` : ''}
+    </div>
+
+    <div class="two-col" style="margin-top:12px;">
       <!-- Production Pipeline Chart -->
       <div class="card">
         <div class="section-head" style="margin-top:0;">
@@ -1003,7 +1105,6 @@ function renderDashboard() {
           </div>
           <span class="badge badge-neutral">${state.stock.length} SKUs</span>
         </div>
-        <!-- Stacked health bar -->
         <div style="display:flex;height:12px;border-radius:999px;overflow:hidden;gap:2px;margin:10px 0 8px;">
           <div style="flex:${okCount || 0.01};background:var(--ok);" title="Healthy"></div>
           <div style="flex:${warnCount || 0};background:var(--warn);" title="Low"></div>
@@ -1361,7 +1462,7 @@ function openJobDetail(id, subtab = 'progress') {
       </div>
       ${(j.snags || []).length === 0 ? `<div class="muted small">No QC snags logged. Clean run!</div>` :
         j.snags.map(s => `
-          <div class="check-item ${s.resolved ? 'done' : ''}" onclick="toggleJobSnag('${j.id}','${s.id}')">
+          <div class="check-item ${s.resolved ? 'done' : ''}" style="cursor:pointer;" onclick="toggleJobSnag('${j.id}','${s.id}')">
             <div class="check-box">${s.resolved ? '✓' : ''}</div>
             <div class="check-text" style="flex:1;">${esc(s.text)}</div>
           </div>
@@ -2128,40 +2229,66 @@ function renderToolkit() {
 
   if (ui.toolkitSubtab === 'checklist') {
     const done = state.checklist.filter(c => c.done).length;
-    const pct = Math.round((done / Math.max(1, state.checklist.length)) * 100);
-    const shifts = ['Morning', 'Mid-Day', 'EOD'];
+    const pending = state.checklist.length - done;
+    const pct = state.checklist.length ? Math.round((done / state.checklist.length) * 100) : 0;
+
+    const filteredTodos = state.checklist.filter(c => {
+      if (ui.todoFilter === 'PENDING') return !c.done;
+      if (ui.todoFilter === 'DONE') return c.done;
+      return true;
+    });
+
+    const shiftGroups = ['Morning', 'Mid-Day', 'EOD'];
+    const otherTodos = filteredTodos.filter(c => !shiftGroups.includes(c.shift));
+
     body = `
       <div class="card" style="margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
           <div>
-            <div class="section-title">Daily Shop-Floor Checklist</div>
-            <div class="xs muted">${done} of ${state.checklist.length} shift checks completed (${pct}%)</div>
+            <div class="section-title">Shop-Floor To-Do List</div>
+            <div class="xs muted">${done} of ${state.checklist.length} tasks completed (${pct}%)</div>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="resetChecklist()">Reset Day</button>
+          <div style="display:flex;gap:6px;">
+            ${done > 0 ? `<button class="btn btn-outline btn-sm" onclick="clearCompletedTodos()">Clear Done</button>` : ''}
+            <button class="btn btn-outline btn-sm" onclick="resetChecklist()">Reset Day</button>
+          </div>
         </div>
         <div class="prog-track"><div class="prog-fill ok" style="width:${pct}%;"></div></div>
       </div>
 
-      <div style="display:flex;gap:7px;margin-bottom:12px;">
-        <select id="newTaskShift" style="width:110px;flex-shrink:0;"><option>Morning</option><option>Mid-Day</option><option>EOD</option></select>
-        <input class="input" id="newTaskText" placeholder="Add daily floor task..." />
-        <button class="btn btn-primary" onclick="addChecklistTask()">Add</button>
+      <div style="display:flex;gap:7px;margin-bottom:10px;">
+        <select id="newTaskShift" style="width:118px;flex-shrink:0;">
+          ${TODO_TAGS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+        </select>
+        <input
+          class="input"
+          id="newTaskText"
+          placeholder="Add to-do task..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistTask('newTaskText','newTaskShift');}"
+        />
+        <button class="btn btn-primary" onclick="addChecklistTask('newTaskText','newTaskShift')">Add</button>
       </div>
 
-      ${shifts.map(sh => {
-        const list = state.checklist.filter(c => c.shift === sh);
-        if (!list.length) return '';
-        return `
-          <div class="xs muted" style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;margin:12px 0 6px;">${sh} Shift</div>
-          ${list.map(c => `
-            <div class="check-item ${c.done ? 'done' : ''}" onclick="toggleChecklist('${c.id}')">
-              <div class="check-box">${c.done ? '✓' : ''}</div>
-              <div class="check-text" style="flex:1;">${esc(c.text)}</div>
-              <button class="icon-btn" style="width:28px;height:28px;font-size:11px;" onclick="event.stopPropagation();removeChecklist('${c.id}')">✕</button>
-            </div>
-          `).join('')}
-        `;
-      }).join('')}
+      <div class="chip-row" style="margin-bottom:10px;">
+        <button class="chip ${ui.todoFilter === 'ALL' ? 'active' : ''}" onclick="ui.todoFilter='ALL';renderToolkit()">All (${state.checklist.length})</button>
+        <button class="chip ${ui.todoFilter === 'PENDING' ? 'active' : ''}" onclick="ui.todoFilter='PENDING';renderToolkit()">Pending (${pending})</button>
+        <button class="chip ${ui.todoFilter === 'DONE' ? 'active' : ''}" onclick="ui.todoFilter='DONE';renderToolkit()">Done (${done})</button>
+      </div>
+
+      ${filteredTodos.length === 0 ? `<div class="card muted small">No to-do tasks match this filter.</div>` : `
+        ${shiftGroups.map(sh => {
+          const list = filteredTodos.filter(c => c.shift === sh);
+          if (!list.length) return '';
+          return `
+            <div class="xs muted" style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;margin:12px 0 6px;">${sh} Shift</div>
+            ${renderTodoItemsHTML(list)}
+          `;
+        }).join('')}
+        ${otherTodos.length ? `
+          <div class="xs muted" style="font-weight:800;text-transform:uppercase;letter-spacing:0.6px;margin:12px 0 6px;">General & Stage Tasks</div>
+          ${renderTodoItemsHTML(otherTodos)}
+        ` : ''}
+      `}
     `;
   } else if (ui.toolkitSubtab === 'calc') {
     body = `
@@ -2271,7 +2398,7 @@ function renderToolkit() {
 
   el.innerHTML = `
     <div class="subtabs">
-      <button class="subtab ${ui.toolkitSubtab === 'checklist' ? 'active' : ''}" onclick="ui.toolkitSubtab='checklist';renderToolkit()">Floor Checklist</button>
+      <button class="subtab ${ui.toolkitSubtab === 'checklist' ? 'active' : ''}" onclick="ui.toolkitSubtab='checklist';renderToolkit()">To-Do List (${state.checklist.length})</button>
       <button class="subtab ${ui.toolkitSubtab === 'calc' ? 'active' : ''}" onclick="ui.toolkitSubtab='calc';renderToolkit()">Weight & Cost</button>
       <button class="subtab ${ui.toolkitSubtab === 'cutlist' ? 'active' : ''}" onclick="ui.toolkitSubtab='cutlist';renderToolkit()">1D Cut-List</button>
       <button class="subtab ${ui.toolkitSubtab === 'settings' ? 'active' : ''}" onclick="ui.toolkitSubtab='settings';renderToolkit()">Backup & App</button>
@@ -2283,25 +2410,81 @@ function renderToolkit() {
   if (ui.toolkitSubtab === 'cutlist') { runCutOptimizer(); }
 }
 
-// Checklist actions
+// To-Do / Checklist actions
 function toggleChecklist(id) {
   const c = state.checklist.find(x => x.id === id);
-  if (c) { c.done = !c.done; saveState(); renderToolkit(); }
+  if (c) {
+    c.done = !c.done;
+    saveState();
+    renderActiveView();
+  }
 }
-function addChecklistTask() {
-  const txt = document.getElementById('newTaskText').value.trim();
-  const shift = document.getElementById('newTaskShift').value;
-  if (!txt) return;
-  state.checklist.push({ id: uid('c'), shift, text: txt, done: false });
-  saveState(); renderToolkit(); showToast('Task added');
+
+function addChecklistTask(inputId = 'newTaskText', shiftId = 'newTaskShift') {
+  const inputEl = document.getElementById(inputId);
+  const shiftEl = document.getElementById(shiftId);
+  const txt = inputEl ? inputEl.value.trim() : '';
+  const shift = shiftEl ? shiftEl.value : 'General';
+  if (!txt) return showToast('Enter a task first');
+  state.checklist.unshift({ id: uid('c'), shift, text: txt, done: false });
+  ui.editingTodoId = null;
+  saveState();
+  renderActiveView();
+  showToast('To-do task added');
 }
+
+function startEditTodo(id) {
+  ui.editingTodoId = id;
+  renderActiveView();
+  const editInput = document.getElementById('editTodoInput_' + id);
+  if (editInput) {
+    editInput.focus();
+    editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+  }
+}
+
+function cancelEditTodo() {
+  ui.editingTodoId = null;
+  renderActiveView();
+}
+
+function saveEditTodo(id) {
+  const editInput = document.getElementById('editTodoInput_' + id);
+  const editShift = document.getElementById('editTodoShift_' + id);
+  if (!editInput) return;
+  const updated = editInput.value.trim();
+  if (!updated) return showToast('Task cannot be empty');
+  const c = state.checklist.find(x => x.id === id);
+  if (c) {
+    c.text = updated;
+    if (editShift) c.shift = editShift.value;
+  }
+  ui.editingTodoId = null;
+  saveState();
+  renderActiveView();
+  showToast('To-do updated');
+}
+
 function removeChecklist(id) {
   state.checklist = state.checklist.filter(c => c.id !== id);
-  saveState(); renderToolkit();
+  if (ui.editingTodoId === id) ui.editingTodoId = null;
+  saveState();
+  renderActiveView();
+  showToast('To-do deleted');
 }
+
+function clearCompletedTodos() {
+  state.checklist = state.checklist.filter(c => !c.done);
+  saveState();
+  renderActiveView();
+  showToast('Completed tasks cleared');
+}
+
 function resetChecklist() {
   state.checklist.forEach(c => c.done = false);
-  saveState(); renderToolkit(); showToast('Shift checklist reset');
+  saveState();
+  renderActiveView();
+  showToast('All tasks unmarked for new day');
 }
 
 // Steel Weight & Cost Estimator
@@ -2350,7 +2533,7 @@ function updateCalcInputs() {
 
 function runSteelCalc() {
   const shape = document.getElementById('calcShape')?.value;
-  const rho = Number(document.getElementById('calcMat')?.value) || 7.85; // g/cm3 -> kg/m = area_mm2 * rho / 1000
+  const rho = Number(document.getElementById('calcMat')?.value) || 7.85;
   const d1 = Number(document.getElementById('cD1')?.value) || 0;
   const d2 = Number(document.getElementById('cD2')?.value) || 0;
   const d3 = Number(document.getElementById('cD3')?.value) || 0;
@@ -2370,7 +2553,6 @@ function runSteelCalc() {
     wtPerMeter = Math.max(0, (areaMm2 * rho) / 1000);
     wtPerPiece = wtPerMeter * len;
   } else if (shape === 'sheet') {
-    // len in mm, d1 width in mm, d2 thickness in mm
     const volCm3 = (len * d1 * d2) / 1000;
     wtPerPiece = Math.max(0, (volCm3 * rho) / 1000);
     wtPerMeter = len > 0 ? wtPerPiece / (len / 1000) : 0;
@@ -2452,7 +2634,6 @@ function runCutOptimizer() {
   const trim = Math.max(0, Number(state.cutList.trim) || 0);
   const usable = stockLen - trim;
 
-  // Color map per unique length
   const colorMap = {};
   let cIdx = 0;
   const pieces = [];
@@ -2476,7 +2657,6 @@ function runCutOptimizer() {
     return;
   }
 
-  // First-Fit Decreasing (FFD)
   pieces.sort((a, b) => b.len - a.len);
   const bars = [];
   pieces.forEach(p => {
@@ -2593,11 +2773,11 @@ function resetDemoData() {
 }
 
 function clearAllData() {
-  if (!confirm('Clear all sample jobs, stock, and POs to start completely fresh?')) return;
+  if (!confirm('Clear all sample jobs, stock, POs, and tasks to start completely fresh?')) return;
   state = {
     companyName: state.companyName,
     vendors: [], stock: [], jobs: [], pos: [], movements: [],
-    checklist: defaultState().checklist,
+    checklist: [],
     cutList: { stockLen: 6000, kerf: 3, trim: 10, cuts: [] }
   };
   saveState();
@@ -2622,6 +2802,7 @@ function openQuickAdd() {
     <div style="display:grid;gap:9px;">
       <button class="btn btn-primary" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openJobCreateModal()">+ New Work Order (8-Stage Pipeline)</button>
       <button class="btn btn-accent" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openPOModal()">+ Create GST Purchase Order</button>
+      <button class="btn btn-ok" style="justify-content:flex-start;padding:13px;" onclick="closeModal();ui.toolkitSubtab='checklist';switchTab('toolkit');setTimeout(()=>document.getElementById('newTaskText')?.focus(),60)">+ Add To-Do Task</button>
       <button class="btn btn-soft" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openMaterialModal()">+ Add Raw Material SKU</button>
       <button class="btn btn-outline" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openVendorModal()">+ Add Supplier / Vendor</button>
     </div>
