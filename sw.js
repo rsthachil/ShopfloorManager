@@ -1,4 +1,4 @@
-const CACHE_NAME = 'steelflow-pro-pwa-v2.1.1';
+const CACHE_NAME = 'steelflow-pro-pwa-v3.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
