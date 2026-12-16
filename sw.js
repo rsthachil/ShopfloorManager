@@ -1,4 +1,4 @@
-const CACHE_NAME = 'steelflow-pro-pwa-v2.0.0';
+const CACHE_NAME = 'steelflow-pro-pwa-v2.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -53,6 +53,23 @@ self.addEventListener('fetch', (event) => {
           return netRes;
         })
         .catch(() => caches.match('./index.html'));
+    })
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  // ...your existing fetch code stays untouched...
+});
+
+// 👇 Paste the new block right here at the very bottom
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('./index.html');
     })
   );
 });
