@@ -1,4 +1,4 @@
-name: Build SteelFlow Android APK
+name: Build WorkFlowX Android APK
 
 on:
   push:
@@ -30,7 +30,7 @@ jobs:
           if [ -d "Icons" ]; then cp -r Icons www/; fi
           if [ -d "icons" ]; then cp -r icons www/; fi
 
-      - name: Install Capacitor & Local Notifications
+      - name: Install Capacitor & Plugins
         run: npm install
 
       - name: Add Android platform & sync
@@ -67,5 +67,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SteelFlow-Pro-APK
+          name: WorkFlowX-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
