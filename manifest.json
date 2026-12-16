@@ -1,23 +1,13 @@
 {
-  "id": "./index.html",
-  "name": "SteelFlow Pro \u2014 Production Coordinator",
-  "short_name": "Production Manager",
-  "description": "Offline-ready Android PWA for steel furniture production coordination, 8-stage job tracking, raw material stock control, GST purchase orders, and 1D pipe cut-list optimization.",
+  "name": "WorkFlowX — Production Coordinator",
+  "short_name": "WorkFlowX",
+  "description": "Offline-first production coordination, multi-item project tracking, raw stock control, cut-list optimization, and GST purchase orders.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
-  "orientation": "portrait-primary",
-  "background_color": "#0f172a",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
   "theme_color": "#0f172a",
-  "categories": [
-    "business",
-    "productivity",
-    "utilities"
-  ],
   "icons": [
     {
       "src": "./Icons/icon-192.png",
@@ -30,12 +20,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "./Icons/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
