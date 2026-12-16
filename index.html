@@ -1008,24 +1008,43 @@ function updateReminderBadge() {
 }
 
 async function sendSystemNotification(title, body, tag = 'steelflow-alert') {
-  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!('Notification' in window)) {
+    showToast('Notifications not supported in this browser');
+    return false;
+  }
+  if (Notification.permission !== 'granted') {
+    showToast('Notification permission is ' + Notification.permission);
+    return false;
+  }
+
   const options = {
     body,
     tag,
-    icon: './icons/icon-192.png',
-    badge: './icons/icon-192.png',
-    renotify: true
+    icon: './Icons/icon-192.png',
+    badge: './Icons/icon-192.png',
+    renotify: true,
+    vibrate: [150, 80, 150]
   };
+
   try {
     if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.ready;
-      if (reg && reg.showNotification) {
-        await reg.showNotification(title, options);
-        return;
+      let reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        reg = await navigator.serviceWorker.register('./sw.js');
       }
+      if (!reg || !reg.active) {
+        showToast('Service Worker not active yet — reload app or check sw.js');
+        return false;
+      }
+      await reg.showNotification(title, options);
+      return true;
     }
     new Notification(title, options);
-  } catch (e) {}
+    return true;
+  } catch (e) {
+    showToast('Notification error: ' + (e.message || e));
+    return false;
+  }
 }
 
 async function enableNotifications() {
