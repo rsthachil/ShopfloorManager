@@ -144,6 +144,7 @@
     .status-dot.offline { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 
     .icon-btn {
+      position: relative;
       width: 38px; height: 38px; border-radius: 12px;
       border: 1px solid var(--border); background: var(--card);
       color: var(--text); display: grid; place-items: center;
@@ -151,6 +152,13 @@
     }
     .icon-btn:active { transform: scale(0.94); }
     .icon-btn svg { width: 19px; height: 19px; }
+
+    .bell-badge {
+      position: absolute; top: -4px; right: -4px;
+      min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+      background: var(--accent); color: #0f172a; font-size: 10px; font-weight: 800;
+      display: grid; place-items: center; border: 2px solid var(--surface);
+    }
 
     .install-pill {
       display: none; align-items: center; gap: 6px;
@@ -390,7 +398,8 @@
     .check-item.done .check-box { background: var(--ok); border-color: var(--ok); color: #052e16; }
     .check-item.done .check-text { text-decoration: line-through; color: var(--text-muted); }
     .todo-body { flex: 1; min-width: 0; }
-    .todo-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .todo-meta-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 4px; }
+    .todo-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .todo-mini-btn {
       width: 30px; height: 30px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--card);
@@ -399,7 +408,24 @@
     }
     .todo-mini-btn.del { color: var(--danger); border-color: rgba(239,68,68,0.3); }
     .todo-edit-wrap { display: flex; flex-direction: column; gap: 7px; width: 100%; }
-    .todo-edit-controls { display: flex; gap: 6px; align-items: center; }
+    .todo-edit-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .todo-rem-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .todo-rem-row input[type="datetime-local"] {
+      padding: 6px 10px; font-size: 12px; border-radius: 9px; max-width: 215px;
+    }
+
+    /* Switch Toggle */
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0; border-bottom: 1px solid var(--border);
+    }
+    .switch-row:last-child { border-bottom: none; }
+    .switch-row input[type="checkbox"] {
+      width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer;
+    }
 
     /* Modal / Bottom Sheet */
     .modal-backdrop {
@@ -532,6 +558,10 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Install App
         </button>
+        <button class="icon-btn" title="Reminders & Notifications" onclick="openRemindersModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="bell-badge" id="reminderBadge" style="display:none;">0</span>
+        </button>
         <button class="icon-btn" title="Toggle Theme" onclick="toggleTheme()" id="themeBtn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
@@ -646,6 +676,14 @@ function uid(prefix = 'id') {
 function defaultState() {
   return {
     companyName: 'SteelFlow Furniture Works',
+    reminders: {
+      enabled: false,
+      todoAlerts: true,
+      jobAlerts: true,
+      stockAlerts: true,
+      poAlerts: true,
+      notifiedKeys: {}
+    },
     vendors: [
       { id: 'v1', name: 'Kochi Steel & Tubes Syndicate', contact: 'Ramesh Nair', phone: '9847011223', gstin: '32AABCK4120F1Z5', category: 'Hollow Sections (Pipes)', leadDays: 2, terms: '30 Days Credit' },
       { id: 'v2', name: 'Malabar CRCA & Sheet Mart', contact: 'Sajeev Mathew', phone: '9847233445', gstin: '32AADCM8821K1Z2', category: 'CRCA / SS Sheets', leadDays: 2, terms: '15 Days Credit' },
@@ -745,13 +783,13 @@ function defaultState() {
       { id: 'mv4', date: nowStamp(), type: 'ISSUE', materialId: 'm1', materialName: '75×25×1.2mm MS RHS Pipe', qty: 18, unit: 'lengths', ref: 'WO-2612-01', note: 'Workstation leg frames' }
     ],
     checklist: [
-      { id: 'c1', shift: 'Morning', text: 'Check CNC cutting saw blade, shearing clearance & air compressor pressure', done: true },
-      { id: 'c2', shift: 'Morning', text: 'Verify CO2 / Argon gas cylinder gauge readings at TIG & MIG stations', done: true },
-      { id: 'c3', shift: 'Morning', text: 'Brief bay supervisors on High-Priority Work Orders due in 48 hrs', done: false },
-      { id: 'c4', shift: 'Mid-Day', text: 'Follow up with suppliers on Open PO deliveries & Outsourced Coating DCs', done: false },
-      { id: 'c5', shift: 'Mid-Day', text: 'Spot-check welding squareness & powder coat DFT micron thickness', done: false },
-      { id: 'c6', shift: 'EOD', text: 'Audit low-stock pipe racks & trigger refill POs for items below ROL', done: false },
-      { id: 'c7', shift: 'EOD', text: 'Log finished units, sort reusable pipe offcuts (>600mm), update Tally DC sheet', done: false }
+      { id: 'c1', shift: 'Morning', text: 'Check CNC cutting saw blade, shearing clearance & air compressor pressure', done: true, dueAt: '' },
+      { id: 'c2', shift: 'Morning', text: 'Verify CO2 / Argon gas cylinder gauge readings at TIG & MIG stations', done: true, dueAt: '' },
+      { id: 'c3', shift: 'Morning', text: 'Brief bay supervisors on High-Priority Work Orders due in 48 hrs', done: false, dueAt: '' },
+      { id: 'c4', shift: 'Mid-Day', text: 'Follow up with suppliers on Open PO deliveries & Outsourced Coating DCs', done: false, dueAt: '' },
+      { id: 'c5', shift: 'Mid-Day', text: 'Spot-check welding squareness & powder coat DFT micron thickness', done: false, dueAt: '' },
+      { id: 'c6', shift: 'EOD', text: 'Audit low-stock pipe racks & trigger refill POs for items below ROL', done: false, dueAt: '' },
+      { id: 'c7', shift: 'EOD', text: 'Log finished units, sort reusable pipe offcuts (>600mm), update Tally DC sheet', done: false, dueAt: '' }
     ],
     cutList: {
       stockLen: 6000,
@@ -794,7 +832,10 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return Object.assign(defaultState(), parsed);
+      const merged = Object.assign(defaultState(), parsed);
+      merged.reminders = Object.assign(defaultState().reminders, parsed.reminders || {});
+      merged.reminders.notifiedKeys = merged.reminders.notifiedKeys || {};
+      return merged;
     }
   } catch (e) {}
   return defaultState();
@@ -807,6 +848,7 @@ function saveState() {
     showToast('Storage warning: could not save locally');
   }
   updateLowStockBadge();
+  updateReminderBadge();
 }
 
 // ===================== FORMATTING HELPERS =====================
@@ -819,6 +861,15 @@ function esc(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function formatDueAt(dueAt) {
+  if (!dueAt) return '';
+  const d = new Date(dueAt);
+  if (isNaN(d.getTime())) return dueAt;
+  return d.toLocaleString('en-IN', {
+    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true
+  });
 }
 
 function stockStatus(m) {
@@ -848,7 +899,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
 function updateLowStockBadge() {
@@ -858,6 +909,306 @@ function updateLowStockBadge() {
     b.textContent = count;
     b.style.display = count > 0 ? 'grid' : 'none';
   }
+}
+
+// ===================== REMINDERS & SYSTEM NOTIFICATIONS =====================
+function collectDueAlerts() {
+  const alerts = [];
+  const now = Date.now();
+  const r = state.reminders || {};
+
+  // 1. Timed To-Do Reminders
+  if (r.todoAlerts !== false) {
+    (state.checklist || []).forEach(c => {
+      if (!c.done && c.dueAt) {
+        const ts = new Date(c.dueAt).getTime();
+        if (!isNaN(ts) && ts <= now) {
+          alerts.push({
+            key: `todo_${c.id}_${c.dueAt}`,
+            category: 'To-Do Reminder',
+            severity: 'danger',
+            title: `To-Do Due: ${c.text}`,
+            body: `${c.shift || 'General'} · Scheduled ${formatDueAt(c.dueAt)}`,
+            actionLabel: 'Open To-Dos',
+            onAction: () => { closeModal(); ui.toolkitSubtab = 'checklist'; switchTab('toolkit'); }
+          });
+        }
+      }
+    });
+  }
+
+  // 2. Work Orders Due Today / Tomorrow / Overdue
+  if (r.jobAlerts !== false) {
+    (state.jobs || []).forEach(j => {
+      if (j.qtyDone < j.qtyTarget && j.dueDate) {
+        const dLeft = daysUntil(j.dueDate);
+        if (dLeft <= 1) {
+          const when = dLeft < 0 ? `${Math.abs(dLeft)}d overdue` : dLeft === 0 ? 'Due Today' : 'Due Tomorrow';
+          alerts.push({
+            key: `job_${j.id}_${todayISO(0)}`,
+            category: 'Work Order',
+            severity: dLeft <= 0 ? 'danger' : 'warn',
+            title: `${j.code} (${when})`,
+            body: `${j.item} — ${j.qtyDone}/${j.qtyTarget} pcs (${STAGES[j.stage]})`,
+            actionLabel: 'View Job',
+            onAction: () => { closeModal(); openJobDetail(j.id); }
+          });
+        }
+      }
+    });
+  }
+
+  // 3. Critical & Low Raw Material Stock
+  if (r.stockAlerts !== false) {
+    (state.stock || []).forEach(m => {
+      if (m.qty <= m.rol) {
+        const isCrit = m.qty <= m.rol * 0.5;
+        alerts.push({
+          key: `stock_${m.id}_${todayISO(0)}`,
+          category: isCrit ? 'Critical Stock' : 'Low Stock',
+          severity: isCrit ? 'danger' : 'warn',
+          title: `${isCrit ? 'Critical' : 'Low'} Stock: ${m.name}`,
+          body: `Balance: ${m.qty} ${m.unit} (ROL: ${m.rol} ${m.unit}) · ${m.location || 'Store'}`,
+          actionLabel: 'Refill PO',
+          onAction: () => { closeModal(); openPOModal(m.id); }
+        });
+      }
+    });
+  }
+
+  // 4. Expected Purchase Order Deliveries
+  if (r.poAlerts !== false) {
+    (state.pos || []).forEach(po => {
+      if (po.status === 'Ordered' && po.expectedDate) {
+        const dLeft = daysUntil(po.expectedDate);
+        if (dLeft <= 0) {
+          alerts.push({
+            key: `po_${po.id}_${todayISO(0)}`,
+            category: 'PO Delivery',
+            severity: dLeft < 0 ? 'danger' : 'warn',
+            title: `${po.poNo} Expected ${dLeft < 0 ? 'Overdue' : 'Today'}`,
+            body: `Vendor: ${getVendor(po.vendorId).name} · ${po.items.length} line item(s)`,
+            actionLabel: 'View POs',
+            onAction: () => { closeModal(); ui.ordersSubtab = 'pos'; switchTab('orders'); }
+          });
+        }
+      }
+    });
+  }
+
+  return alerts;
+}
+
+function updateReminderBadge() {
+  const badge = document.getElementById('reminderBadge');
+  if (!badge) return;
+  const alerts = collectDueAlerts();
+  badge.textContent = alerts.length;
+  badge.style.display = alerts.length > 0 ? 'grid' : 'none';
+}
+
+async function sendSystemNotification(title, body, tag = 'steelflow-alert') {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const options = {
+    body,
+    tag,
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    renotify: true
+  };
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, options);
+        return;
+      }
+    }
+    new Notification(title, options);
+  } catch (e) {}
+}
+
+async function enableNotifications() {
+  if (!('Notification' in window)) {
+    return showToast('Notifications are not supported in this browser');
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    state.reminders.enabled = true;
+    saveState();
+    await sendSystemNotification(
+      'SteelFlow Pro Alerts Active',
+      'You will now receive reminders for To-Do tasks, deadlines, low stock, and PO deliveries.',
+      'steelflow-welcome'
+    );
+    showToast('Android notifications enabled!');
+    if (document.getElementById('modalBackdrop').classList.contains('open')) {
+      openRemindersModal();
+    }
+    checkAllReminders();
+  } else {
+    state.reminders.enabled = false;
+    saveState();
+    showToast('Permission blocked — allow Notifications in Brave Site Settings');
+  }
+}
+
+function checkAllReminders() {
+  const alerts = collectDueAlerts();
+  updateReminderBadge();
+
+  if (!state.reminders.enabled || !('Notification' in window) || Notification.permission !== 'granted') {
+    return;
+  }
+
+  let changed = false;
+  state.reminders.notifiedKeys = state.reminders.notifiedKeys || {};
+
+  alerts.forEach(a => {
+    if (!state.reminders.notifiedKeys[a.key]) {
+      state.reminders.notifiedKeys[a.key] = Date.now();
+      changed = true;
+      sendSystemNotification(`SteelFlow: ${a.title}`, a.body, a.key);
+    }
+  });
+
+  if (changed) {
+    saveState();
+  }
+}
+
+function toggleReminderPref(field, val) {
+  state.reminders[field] = val;
+  saveState();
+  updateReminderBadge();
+  openRemindersModal();
+}
+
+function resetNotifiedHistory() {
+  state.reminders.notifiedKeys = {};
+  saveState();
+  showToast('Notification history reset — due alerts will re-notify');
+  checkAllReminders();
+}
+
+function openRemindersModal() {
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const isGranted = perm === 'granted' && state.reminders.enabled;
+  const alerts = collectDueAlerts();
+  const upcomingTodos = (state.checklist || [])
+    .filter(c => !c.done && c.dueAt && new Date(c.dueAt).getTime() > Date.now())
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+
+  openModal('Reminders & Alerts Center', `
+    <div class="card" style="padding:12px;margin-bottom:12px;background:var(--card-elevated);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-weight:800;">System Notifications</div>
+          <div class="xs muted">Status: <strong style="color:${isGranted ? 'var(--ok)' : 'var(--warn)'};">${isGranted ? 'Enabled' : perm === 'denied' ? 'Blocked in Browser' : 'Off'}</strong></div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${isGranted
+            ? `<button class="btn btn-outline btn-sm" onclick="sendSystemNotification('SteelFlow Test Alert','Shop-floor notifications are working properly.','steelflow-test');showToast('Test notification sent')">Test Alert</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="enableNotifications()">Enable Alerts</button>`
+          }
+        </div>
+      </div>
+
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);">
+        <label class="switch-row">
+          <span class="small"><strong>To-Do List Reminders</strong> (timed tasks)</span>
+          <input type="checkbox" ${state.reminders.todoAlerts ? 'checked' : ''} onchange="toggleReminderPref('todoAlerts', this.checked)" />
+        </label>
+        <label class="switch-row">
+          <span class="small"><strong>Work Order Deadlines</strong> (due today / tomorrow / overdue)</span>
+          <input type="checkbox" ${state.reminders.jobAlerts ? 'checked' : ''} onchange="toggleReminderPref('jobAlerts', this.checked)" />
+        </label>
+        <label class="switch-row">
+          <span class="small"><strong>Low & Critical Stock Alerts</strong> (at or below ROL)</span>
+          <input type="checkbox" ${state.reminders.stockAlerts ? 'checked' : ''} onchange="toggleReminderPref('stockAlerts', this.checked)" />
+        </label>
+        <label class="switch-row">
+          <span class="small"><strong>Purchase Order Deliveries</strong> (expected today / overdue)</span>
+          <input type="checkbox" ${state.reminders.poAlerts ? 'checked' : ''} onchange="toggleReminderPref('poAlerts', this.checked)" />
+        </label>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <div class="small" style="font-weight:800;">Active & Due Reminders (${alerts.length})</div>
+      ${alerts.length ? `<button class="btn btn-outline btn-sm" onclick="resetNotifiedHistory()">Re-Notify Now</button>` : ''}
+    </div>
+
+    ${alerts.length === 0 ? `<div class="muted small" style="margin-bottom:12px;">No overdue or due reminders right now.</div>` :
+      alerts.map((a, idx) => `
+        <div class="list-row">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge ${a.severity === 'danger' ? 'badge-danger' : 'badge-warn'}">${esc(a.category)}</span>
+              <strong style="font-size:13px;">${esc(a.title)}</strong>
+            </div>
+            <div class="xs muted" style="margin-top:2px;">${esc(a.body)}</div>
+          </div>
+          <button class="btn btn-soft btn-sm" id="remAct_${idx}">${esc(a.actionLabel)}</button>
+        </div>
+      `).join('')
+    }
+
+    ${upcomingTodos.length ? `
+      <div class="small" style="font-weight:800;margin:14px 0 6px;">Upcoming Scheduled To-Dos (${upcomingTodos.length})</div>
+      ${upcomingTodos.map(c => `
+        <div class="list-row">
+          <div style="min-width:0;">
+            <div style="font-weight:700;">${esc(c.text)}</div>
+            <div class="xs muted">⏰ ${esc(formatDueAt(c.dueAt))} · ${esc(c.shift || 'General')}</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="downloadTodoICS('${esc(c.id)}')">📅 Calendar</button>
+        </div>
+      `).join('')}
+    ` : ''}
+
+    <div class="xs muted" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+      Tip: Android browser notifications fire while SteelFlow Pro is open or waking up. For tasks that must ring even when the app is closed, tap the <strong>📅</strong> icon on any scheduled To-Do to save an alarm to your phone's Calendar.
+    </div>
+  `, `<button class="btn btn-primary" onclick="closeModal()">Done</button>`);
+
+  // Bind alert action callbacks cleanly
+  alerts.forEach((a, idx) => {
+    const btn = document.getElementById('remAct_' + idx);
+    if (btn && a.onAction) btn.onclick = a.onAction;
+  });
+}
+
+function downloadTodoICS(id) {
+  const c = state.checklist.find(x => x.id === id);
+  if (!c || !c.dueAt) return showToast('Set a reminder date & time on this task first');
+  const start = new Date(c.dueAt);
+  if (isNaN(start.getTime())) return showToast('Invalid reminder date');
+  const end = new Date(start.getTime() + 15 * 60000);
+
+  const fmtICS = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//SteelFlow Pro//ShopFloor Reminder//EN',
+    'BEGIN:VEVENT',
+    `UID:${c.id}@steelflow.pro`,
+    `DTSTAMP:${fmtICS(new Date())}`,
+    `DTSTART:${fmtICS(start)}`,
+    `DTEND:${fmtICS(end)}`,
+    `SUMMARY:SteelFlow: ${c.text.replace(/[\r\n]/g, ' ')}`,
+    `DESCRIPTION:Category: ${c.shift || 'General'} — SteelFlow Pro Production Coordinator`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT0M',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Reminder',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  downloadBlob(`steelflow_reminder_${c.id}.ics`, ics, 'text/calendar');
+  showToast('Calendar reminder (.ics) downloaded — tap to add alarm');
 }
 
 // ===================== NAVIGATION & THEME =====================
@@ -881,6 +1232,7 @@ function switchTab(tab) {
 
 function renderActiveView() {
   updateLowStockBadge();
+  updateReminderBadge();
   if (ui.tab === 'dashboard') renderDashboard();
   else if (ui.tab === 'jobs') renderJobs();
   else if (ui.tab === 'stock') renderStock();
@@ -906,6 +1258,7 @@ function renderTodoItemsHTML(items) {
   if (!items.length) {
     return `<div class="muted small" style="padding:10px 2px;">No tasks in this view. Add one above!</div>`;
   }
+  const now = Date.now();
   return items.map(c => {
     if (ui.editingTodoId === c.id) {
       const tagOpts = TODO_TAGS.map(t => `<option value="${esc(t)}" ${(c.shift || 'General') === t ? 'selected' : ''}>${esc(t)}</option>`).join('');
@@ -919,7 +1272,8 @@ function renderTodoItemsHTML(items) {
               onkeydown="if(event.key==='Enter'){event.preventDefault();saveEditTodo('${esc(c.id)}');} if(event.key==='Escape'){cancelEditTodo();}"
             />
             <div class="todo-edit-controls">
-              <select id="editTodoShift_${esc(c.id)}" style="max-width:140px;padding:7px 10px;font-size:12px;">${tagOpts}</select>
+              <select id="editTodoShift_${esc(c.id)}" style="max-width:125px;padding:7px 10px;font-size:12px;">${tagOpts}</select>
+              <input type="datetime-local" id="editTodoDue_${esc(c.id)}" class="input" value="${esc(c.dueAt || '')}" style="max-width:205px;padding:6px 9px;font-size:12px;" />
               <button type="button" class="btn btn-ok btn-sm" onclick="saveEditTodo('${esc(c.id)}')">Save</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="cancelEditTodo()">Cancel</button>
             </div>
@@ -927,6 +1281,8 @@ function renderTodoItemsHTML(items) {
         </div>
       `;
     }
+
+    const isOverdue = !c.done && c.dueAt && !isNaN(new Date(c.dueAt).getTime()) && new Date(c.dueAt).getTime() <= now;
 
     return `
       <div class="check-item ${c.done ? 'done' : ''}">
@@ -939,9 +1295,13 @@ function renderTodoItemsHTML(items) {
         />
         <div class="todo-body">
           <div class="check-text">${esc(c.text)}</div>
-          ${c.shift ? `<div style="margin-top:4px;"><span class="badge badge-neutral" style="font-size:10px;padding:2px 7px;">${esc(c.shift)}</span></div>` : ''}
+          <div class="todo-meta-row">
+            ${c.shift ? `<span class="badge badge-neutral" style="font-size:10px;padding:2px 7px;">${esc(c.shift)}</span>` : ''}
+            ${c.dueAt ? `<span class="badge ${isOverdue ? 'badge-danger' : 'badge-primary'}" style="font-size:10px;padding:2px 7px;">⏰ ${esc(formatDueAt(c.dueAt))}</span>` : ''}
+          </div>
         </div>
         <div class="todo-actions">
+          ${c.dueAt ? `<button type="button" class="todo-mini-btn" title="Save to Phone Calendar Alarm" onclick="downloadTodoICS('${esc(c.id)}')">📅</button>` : ''}
           <button type="button" class="todo-mini-btn" title="Edit task" onclick="startEditTodo('${esc(c.id)}')">✎</button>
           <button type="button" class="todo-mini-btn del" title="Delete task" onclick="removeChecklist('${esc(c.id)}')">✕</button>
         </div>
@@ -967,17 +1327,14 @@ function renderDashboard() {
   const totalTasks = state.checklist.length || 1;
   const taskPct = state.checklist.length ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
-  // Show pending tasks first on Dashboard To-Do card
   const dashTodos = [...state.checklist].sort((a, b) => Number(a.done) - Number(b.done));
 
-  // Pipeline counts
   const stageCounts = STAGES.map((st, idx) => ({
     name: st,
     count: state.jobs.filter(j => j.stage === idx).length
   }));
   const maxStageCount = Math.max(1, ...stageCounts.map(s => s.count));
 
-  // Category inventory valuation
   const catVals = CATEGORIES.map(cat => {
     const items = state.stock.filter(m => m.category === cat);
     const val = items.reduce((s, m) => s + m.qty * m.rate, 0);
@@ -988,7 +1345,6 @@ function renderDashboard() {
   const okCount = state.stock.filter(m => m.qty > m.rol).length;
   const warnCount = state.stock.filter(m => m.qty <= m.rol && m.qty > m.rol * 0.5).length;
 
-  // Due soon jobs
   const urgentJobs = [...state.jobs]
     .filter(j => j.qtyDone < j.qtyTarget)
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
@@ -1050,7 +1406,7 @@ function renderDashboard() {
       <div class="section-head" style="margin-top:0;">
         <div>
           <div class="section-title">Shop-Floor To-Do List</div>
-          <div class="xs muted">${doneTasks} of ${state.checklist.length} done · Tick, edit, or delete tasks</div>
+          <div class="xs muted">${doneTasks} of ${state.checklist.length} done · Tick, edit, or set reminder time</div>
         </div>
         <div style="display:flex;gap:6px;">
           ${doneTasks > 0 ? `<button class="btn btn-outline btn-sm" onclick="clearCompletedTodos()">Clear Done</button>` : ''}
@@ -1058,7 +1414,7 @@ function renderDashboard() {
         </div>
       </div>
 
-      <div style="display:flex;gap:7px;margin-bottom:10px;">
+      <div style="display:flex;gap:7px;margin-bottom:7px;">
         <select id="dashTaskShift" style="width:112px;flex-shrink:0;">
           ${TODO_TAGS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
         </select>
@@ -1066,9 +1422,13 @@ function renderDashboard() {
           class="input"
           id="dashTaskText"
           placeholder="Add a new floor task..."
-          onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistTask('dashTaskText','dashTaskShift');}"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistTask('dashTaskText','dashTaskShift','dashTaskDue');}"
         />
-        <button class="btn btn-primary" onclick="addChecklistTask('dashTaskText','dashTaskShift')">Add</button>
+        <button class="btn btn-primary" onclick="addChecklistTask('dashTaskText','dashTaskShift','dashTaskDue')">Add</button>
+      </div>
+      <div class="todo-rem-row">
+        <span>⏰ Reminder:</span>
+        <input type="datetime-local" id="dashTaskDue" class="input" aria-label="Reminder date and time" />
       </div>
 
       ${renderTodoItemsHTML(dashTodos.slice(0, 6))}
@@ -1364,6 +1724,7 @@ function saveNewJob() {
   saveState();
   closeModal();
   renderActiveView();
+  checkAllReminders();
   showToast('Work Order created');
 }
 
@@ -1515,6 +1876,7 @@ function issueMaterialToJob(jobId) {
   });
   saveState();
   renderActiveView();
+  checkAllReminders();
   openJobDetail(jobId, 'materials');
   showToast(`Issued ${qty} ${m.unit} to ${j.code}`);
 }
@@ -1732,6 +2094,7 @@ function commitStockMove(matId, type) {
   saveState();
   closeModal();
   renderActiveView();
+  checkAllReminders();
   showToast(`${type === 'ISSUE' ? 'Issued' : 'Added'} ${qty} ${m.unit} · New stock: ${m.qty}`);
 }
 
@@ -1811,6 +2174,7 @@ function saveMaterial(editId) {
   saveState();
   closeModal();
   renderActiveView();
+  checkAllReminders();
   showToast('Material saved');
 }
 
@@ -2049,6 +2413,7 @@ function saveNewPO() {
   closeModal();
   ui.ordersSubtab = 'pos';
   switchTab('orders');
+  checkAllReminders();
   showToast('Purchase Order created');
 }
 
@@ -2058,6 +2423,7 @@ function setPOStatus(poId, status) {
   po.status = status;
   saveState();
   renderOrders();
+  checkAllReminders();
   showToast(`${po.poNo} marked ${status}`);
 }
 
@@ -2256,7 +2622,7 @@ function renderToolkit() {
         <div class="prog-track"><div class="prog-fill ok" style="width:${pct}%;"></div></div>
       </div>
 
-      <div style="display:flex;gap:7px;margin-bottom:10px;">
+      <div style="display:flex;gap:7px;margin-bottom:7px;">
         <select id="newTaskShift" style="width:118px;flex-shrink:0;">
           ${TODO_TAGS.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
         </select>
@@ -2264,9 +2630,13 @@ function renderToolkit() {
           class="input"
           id="newTaskText"
           placeholder="Add to-do task..."
-          onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistTask('newTaskText','newTaskShift');}"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistTask('newTaskText','newTaskShift','newTaskDue');}"
         />
-        <button class="btn btn-primary" onclick="addChecklistTask('newTaskText','newTaskShift')">Add</button>
+        <button class="btn btn-primary" onclick="addChecklistTask('newTaskText','newTaskShift','newTaskDue')">Add</button>
+      </div>
+      <div class="todo-rem-row">
+        <span>⏰ Reminder:</span>
+        <input type="datetime-local" id="newTaskDue" class="input" aria-label="Reminder date and time" />
       </div>
 
       <div class="chip-row" style="margin-bottom:10px;">
@@ -2365,17 +2735,21 @@ function renderToolkit() {
     `;
   } else {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    const notifOn = notifPerm === 'granted' && state.reminders.enabled;
     body = `
       <div class="card" style="margin-bottom:12px;">
-        <div class="section-title" style="margin-bottom:8px;">Android PWA & Offline Status</div>
+        <div class="section-title" style="margin-bottom:8px;">Android PWA & Notification Status</div>
         <div class="list-row"><span>Display Mode</span><span class="badge ${isStandalone ? 'badge-ok' : 'badge-primary'}">${isStandalone ? 'Installed Standalone App' : 'Browser Mode'}</span></div>
         <div class="list-row"><span>Offline Engine (Service Worker)</span><span class="badge badge-ok" id="swStatusBadge">${esc(ui.swStatus)}</span></div>
+        <div class="list-row"><span>Reminder Notifications</span><span class="badge ${notifOn ? 'badge-ok' : 'badge-warn'}">${notifOn ? 'Enabled' : 'Off'}</span></div>
         <div class="list-row"><span>Company Name (for PO Slips)</span>
           <input class="input" style="max-width:210px;padding:6px 10px;" value="${esc(state.companyName)}" onchange="state.companyName=this.value;saveState();showToast('Company name saved')" />
         </div>
         <div style="margin-top:12px;" class="btn-row">
-          <button class="btn btn-primary btn-sm" onclick="triggerInstall()">Install to Home Screen</button>
-          <button class="btn btn-outline btn-sm" onclick="toggleTheme()">Switch Dark / Light Theme</button>
+          <button class="btn btn-primary btn-sm" onclick="openRemindersModal()">🔔 Configure Reminders</button>
+          <button class="btn btn-outline btn-sm" onclick="triggerInstall()">Install to Home Screen</button>
+          <button class="btn btn-outline btn-sm" onclick="toggleTheme()">Switch Theme</button>
         </div>
       </div>
 
@@ -2420,17 +2794,21 @@ function toggleChecklist(id) {
   }
 }
 
-function addChecklistTask(inputId = 'newTaskText', shiftId = 'newTaskShift') {
+function addChecklistTask(inputId = 'newTaskText', shiftId = 'newTaskShift', dueId = 'newTaskDue') {
   const inputEl = document.getElementById(inputId);
   const shiftEl = document.getElementById(shiftId);
+  const dueEl = document.getElementById(dueId);
   const txt = inputEl ? inputEl.value.trim() : '';
   const shift = shiftEl ? shiftEl.value : 'General';
+  const dueAt = dueEl ? dueEl.value : '';
   if (!txt) return showToast('Enter a task first');
-  state.checklist.unshift({ id: uid('c'), shift, text: txt, done: false });
+
+  state.checklist.unshift({ id: uid('c'), shift, text: txt, done: false, dueAt });
   ui.editingTodoId = null;
   saveState();
   renderActiveView();
-  showToast('To-do task added');
+  checkAllReminders();
+  showToast(dueAt ? `Task added with reminder (${formatDueAt(dueAt)})` : 'To-do task added');
 }
 
 function startEditTodo(id) {
@@ -2451,6 +2829,7 @@ function cancelEditTodo() {
 function saveEditTodo(id) {
   const editInput = document.getElementById('editTodoInput_' + id);
   const editShift = document.getElementById('editTodoShift_' + id);
+  const editDue = document.getElementById('editTodoDue_' + id);
   if (!editInput) return;
   const updated = editInput.value.trim();
   if (!updated) return showToast('Task cannot be empty');
@@ -2458,10 +2837,12 @@ function saveEditTodo(id) {
   if (c) {
     c.text = updated;
     if (editShift) c.shift = editShift.value;
+    if (editDue) c.dueAt = editDue.value;
   }
   ui.editingTodoId = null;
   saveState();
   renderActiveView();
+  checkAllReminders();
   showToast('To-do updated');
 }
 
@@ -2737,6 +3118,7 @@ function importBackupJSON(e) {
       const parsed = JSON.parse(reader.result);
       if (!parsed.stock || !parsed.jobs) throw new Error('Invalid backup file');
       state = Object.assign(defaultState(), parsed);
+      state.reminders = Object.assign(defaultState().reminders, parsed.reminders || {});
       saveState();
       renderActiveView();
       showToast('Backup restored successfully!');
@@ -2766,7 +3148,9 @@ function exportLedgerCSV() {
 
 function resetDemoData() {
   if (!confirm('Restore built-in sample steel furniture factory data? Current entries will be replaced.')) return;
+  const keepReminders = state.reminders;
   state = defaultState();
+  state.reminders = Object.assign(state.reminders, keepReminders, { notifiedKeys: {} });
   saveState();
   renderActiveView();
   showToast('Sample data restored');
@@ -2776,6 +3160,7 @@ function clearAllData() {
   if (!confirm('Clear all sample jobs, stock, POs, and tasks to start completely fresh?')) return;
   state = {
     companyName: state.companyName,
+    reminders: Object.assign(defaultState().reminders, state.reminders, { notifiedKeys: {} }),
     vendors: [], stock: [], jobs: [], pos: [], movements: [],
     checklist: [],
     cutList: { stockLen: 6000, kerf: 3, trim: 10, cuts: [] }
@@ -2802,7 +3187,7 @@ function openQuickAdd() {
     <div style="display:grid;gap:9px;">
       <button class="btn btn-primary" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openJobCreateModal()">+ New Work Order (8-Stage Pipeline)</button>
       <button class="btn btn-accent" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openPOModal()">+ Create GST Purchase Order</button>
-      <button class="btn btn-ok" style="justify-content:flex-start;padding:13px;" onclick="closeModal();ui.toolkitSubtab='checklist';switchTab('toolkit');setTimeout(()=>document.getElementById('newTaskText')?.focus(),60)">+ Add To-Do Task</button>
+      <button class="btn btn-ok" style="justify-content:flex-start;padding:13px;" onclick="closeModal();ui.toolkitSubtab='checklist';switchTab('toolkit');setTimeout(()=>document.getElementById('newTaskText')?.focus(),60)">+ Add To-Do Task / Reminder</button>
       <button class="btn btn-soft" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openMaterialModal()">+ Add Raw Material SKU</button>
       <button class="btn btn-outline" style="justify-content:flex-start;padding:13px;" onclick="closeModal();openVendorModal()">+ Add Supplier / Vendor</button>
     </div>
@@ -2845,7 +3230,7 @@ async function triggerInstall() {
     ui.deferredInstallPrompt = null;
     document.getElementById('installBtn')?.classList.remove('show');
   } else {
-    showToast('In Chrome, tap ⋮ menu → "Install app" or "Add to Home screen"');
+    showToast('In Chrome/Brave, tap ⋮ menu → "Install app"');
   }
 }
 
@@ -2865,10 +3250,19 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// ===================== BOOT =====================
+// ===================== BOOT & REMINDER SCHEDULER =====================
 applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 updateNetworkStatus();
 renderActiveView();
+
+setTimeout(checkAllReminders, 1500);
+setInterval(checkAllReminders, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    checkAllReminders();
+    updateReminderBadge();
+  }
+});
 </script>
 </body>
 </html>
