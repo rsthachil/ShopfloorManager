@@ -1,4 +1,4 @@
-const CACHE_NAME = 'steelflow-pro-v4';
+const CACHE_NAME = 'workflowx-v1';
 const CORE_ASSETS = ['./', './index.html', './manifest.json'];
 const OPTIONAL_ASSETS = ['./Icons/icon-192.png', './Icons/icon-512.png'];
 
