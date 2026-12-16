@@ -1,0 +1,10 @@
+{
+  "appId": "com.rsthachil.steelflow",
+  "appName": "SteelFlow Pro",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#38BDF8"
+    }
+  }
+}
