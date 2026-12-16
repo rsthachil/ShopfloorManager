@@ -8,11 +8,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SteelFlow Pro" />
-  <meta name="description" content="Offline-ready Android PWA for steel furniture production coordination, 8-stage job tracking, raw material stock control, GST purchase orders, and 1D pipe cut-list optimization." />
+  <meta name="description" content="Offline-ready Android app for steel furniture production coordination, 8-stage job tracking, raw material stock control, GST purchase orders, and 1D pipe cut-list optimization." />
   <title>SteelFlow Pro — Production Coordinator</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./Icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./Icons/icon-192.png" />
   <style>
     :root {
       --bg: #0b1120;
@@ -505,7 +505,7 @@
   <!-- Desktop Sidebar -->
   <aside class="side-rail">
     <div class="side-brand">
-      <div class="brand-logo"><img src="./icons/icon-192.png" alt="SF" onerror="this.style.display='none'" /></div>
+      <div class="brand-logo"><img src="./Icons/icon-192.png" alt="SF" onerror="this.style.display='none'" /></div>
       <div>
         <div class="brand-title">SteelFlow Pro</div>
         <div class="brand-sub">Production Coordinator</div>
@@ -532,7 +532,7 @@
       Floor Toolkit
     </button>
     <div style="margin-top:auto; padding:12px 10px; border-top:1px solid var(--border); font-size:11px; color:var(--text-muted);">
-      <div id="railPwaStatus">Offline-Ready PWA</div>
+      <div id="railPwaStatus">Offline-Ready App</div>
       <div style="margin-top:4px;">Local Device Storage</div>
     </div>
   </aside>
@@ -543,7 +543,7 @@
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand-logo topbar-mobile-logo" style="width:34px;height:34px;">
-          <img src="./icons/icon-192.png" alt="SF" onerror="this.style.display='none'" />
+          <img src="./Icons/icon-192.png" alt="SF" onerror="this.style.display='none'" />
         </div>
         <div class="topbar-title-wrap">
           <div class="topbar-title" id="topbarTitle">Dashboard</div>
@@ -558,7 +558,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Install App
         </button>
-        <button class="icon-btn" title="Reminders & Notifications" onclick="sendSystemNotification('SteelFlow Test Alert','Shop-floor notifications are working properly.','steelflow-test').then(ok=>{if(ok)showToast('Notification dispatched to Android');})">
+        <button class="icon-btn" title="Reminders & Notifications" onclick="openRemindersModal()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="bell-badge" id="reminderBadge" style="display:none;">0</span>
         </button>
@@ -824,7 +824,8 @@ let ui = {
   activeJobModalId: null,
   activeJobDetailTab: 'progress',
   deferredInstallPrompt: null,
-  swStatus: 'Checking...'
+  swStatus: 'Checking...',
+  nativeNotifGranted: false
 };
 
 function loadState() {
@@ -849,6 +850,7 @@ function saveState() {
   }
   updateLowStockBadge();
   updateReminderBadge();
+  scheduleNativeSync();
 }
 
 // ===================== FORMATTING HELPERS =====================
@@ -911,7 +913,133 @@ function updateLowStockBadge() {
   }
 }
 
-// ===================== REMINDERS & SYSTEM NOTIFICATIONS =====================
+// ===================== CAPACITOR NATIVE + PWA REMINDERS =====================
+let nativeSyncTimer = null;
+const nativeScheduledKeys = {};
+
+function getNativeLN() {
+  return (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())
+    ? (window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications)
+    : null;
+}
+
+function hashNotifId(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h) + str.charCodeAt(i);
+    h |= 0;
+  }
+  return (Math.abs(h) % 2000000000) + 1;
+}
+
+async function ensureNativeChannel() {
+  const ln = getNativeLN();
+  if (!ln || !ln.createChannel) return;
+  try {
+    await ln.createChannel({
+      id: 'steelflow_reminders',
+      name: 'Shop-Floor Reminders',
+      description: 'Offline To-Do, Work Order, Stock, and PO alerts',
+      importance: 4,
+      visibility: 1,
+      vibration: true
+    });
+  } catch (e) {}
+}
+
+function scheduleNativeSync() {
+  if (!getNativeLN()) return;
+  clearTimeout(nativeSyncTimer);
+  nativeSyncTimer = setTimeout(syncNativeReminders, 400);
+}
+
+async function syncNativeReminders() {
+  const ln = getNativeLN();
+  if (!ln) return;
+
+  try {
+    const perm = await ln.checkPermissions();
+    ui.nativeNotifGranted = (perm.display === 'granted');
+    if (!ui.nativeNotifGranted) return;
+
+    await ensureNativeChannel();
+
+    const pending = await ln.getPending();
+    if (pending && pending.notifications && pending.notifications.length) {
+      await ln.cancel({ notifications: pending.notifications });
+    }
+
+    if (!state.reminders.enabled) return;
+
+    const now = Date.now();
+    const queue = [];
+
+    // 1. Scheduled To-Do List alarms
+    if (state.reminders.todoAlerts !== false) {
+      (state.checklist || []).forEach(c => {
+        if (!c.done && c.dueAt) {
+          const dt = new Date(c.dueAt);
+          if (!isNaN(dt.getTime()) && dt.getTime() > now + 2000) {
+            const key = `todo_${c.id}_${c.dueAt}`;
+            nativeScheduledKeys[key] = true;
+            queue.push({
+              id: hashNotifId('todo_' + c.id),
+              title: 'SteelFlow To-Do Reminder',
+              body: `${c.text} (${c.shift || 'General'})`,
+              channelId: 'steelflow_reminders',
+              schedule: { at: dt, allowWhileIdle: true }
+            });
+          }
+        }
+      });
+    }
+
+    // 2. Work Order deadline alarms (9:00 AM on due date)
+    if (state.reminders.jobAlerts !== false) {
+      (state.jobs || []).forEach(j => {
+        if (j.qtyDone < j.qtyTarget && j.dueDate) {
+          const dt = new Date(j.dueDate + 'T09:00:00');
+          if (!isNaN(dt.getTime()) && dt.getTime() > now + 2000) {
+            const key = `job_${j.id}_${j.dueDate}`;
+            nativeScheduledKeys[key] = true;
+            queue.push({
+              id: hashNotifId('job_' + j.id),
+              title: `Work Order Due: ${j.code}`,
+              body: `${j.item} — ${j.qtyDone}/${j.qtyTarget} pcs (${STAGES[j.stage]})`,
+              channelId: 'steelflow_reminders',
+              schedule: { at: dt, allowWhileIdle: true }
+            });
+          }
+        }
+      });
+    }
+
+    // 3. Purchase Order delivery alarms (9:30 AM on expected date)
+    if (state.reminders.poAlerts !== false) {
+      (state.pos || []).forEach(po => {
+        if (po.status === 'Ordered' && po.expectedDate) {
+          const dt = new Date(po.expectedDate + 'T09:30:00');
+          if (!isNaN(dt.getTime()) && dt.getTime() > now + 2000) {
+            const key = `po_${po.id}_${po.expectedDate}`;
+            nativeScheduledKeys[key] = true;
+            queue.push({
+              id: hashNotifId('po_' + po.id),
+              title: `PO Delivery Expected: ${po.poNo}`,
+              body: `Vendor: ${getVendor(po.vendorId).name}`,
+              channelId: 'steelflow_reminders',
+              schedule: { at: dt, allowWhileIdle: true }
+            });
+          }
+        }
+      });
+    }
+
+    if (queue.length) {
+      await ln.schedule({ notifications: queue });
+    }
+  } catch (e) {}
+}
+
 function collectDueAlerts() {
   const alerts = [];
   const now = Date.now();
@@ -1007,7 +1135,40 @@ function updateReminderBadge() {
   badge.style.display = alerts.length > 0 ? 'grid' : 'none';
 }
 
+function isNotificationAllowed() {
+  if (!state.reminders.enabled) return false;
+  const ln = getNativeLN();
+  if (ln) return ui.nativeNotifGranted;
+  return ('Notification' in window) && Notification.permission === 'granted';
+}
+
 async function sendSystemNotification(title, body, tag = 'steelflow-alert') {
+  const ln = getNativeLN();
+  if (ln) {
+    try {
+      const perm = await ln.checkPermissions();
+      ui.nativeNotifGranted = (perm.display === 'granted');
+      if (!ui.nativeNotifGranted) {
+        showToast('Tap Enable Alerts to grant Android notification permission');
+        return false;
+      }
+      await ensureNativeChannel();
+      await ln.schedule({
+        notifications: [{
+          id: hashNotifId(tag + '_' + Date.now()),
+          title,
+          body,
+          channelId: 'steelflow_reminders',
+          schedule: { at: new Date(Date.now() + 1000), allowWhileIdle: true }
+        }]
+      });
+      return true;
+    } catch (e) {
+      showToast('Native alert error: ' + (e.message || e));
+      return false;
+    }
+  }
+
   if (!('Notification' in window)) {
     showToast('Notifications not supported in this browser');
     return false;
@@ -1048,6 +1209,34 @@ async function sendSystemNotification(title, body, tag = 'steelflow-alert') {
 }
 
 async function enableNotifications() {
+  const ln = getNativeLN();
+  if (ln) {
+    try {
+      const res = await ln.requestPermissions();
+      ui.nativeNotifGranted = (res.display === 'granted');
+      if (ui.nativeNotifGranted) {
+        state.reminders.enabled = true;
+        saveState();
+        await syncNativeReminders();
+        await sendSystemNotification(
+          'SteelFlow Offline Alerts Active',
+          'Reminders will now ring even when the app is closed.',
+          'steelflow-welcome'
+        );
+        showToast('Native offline alarms enabled!');
+        if (document.getElementById('modalBackdrop').classList.contains('open')) openRemindersModal();
+        checkAllReminders();
+      } else {
+        state.reminders.enabled = false;
+        saveState();
+        showToast('Permission denied — enable Notifications in Android App Settings');
+      }
+    } catch (e) {
+      showToast('Could not request native permission: ' + (e.message || e));
+    }
+    return;
+  }
+
   if (!('Notification' in window)) {
     return showToast('Notifications are not supported in this browser');
   }
@@ -1076,14 +1265,22 @@ function checkAllReminders() {
   const alerts = collectDueAlerts();
   updateReminderBadge();
 
-  if (!state.reminders.enabled || !('Notification' in window) || Notification.permission !== 'granted') {
-    return;
-  }
+  if (!isNotificationAllowed()) return;
 
+  const isNative = Boolean(getNativeLN());
   let changed = false;
   state.reminders.notifiedKeys = state.reminders.notifiedKeys || {};
 
   alerts.forEach(a => {
+    // Avoid duplicating alarms already dispatched natively by Android AlarmManager
+    if (isNative && nativeScheduledKeys[a.key]) {
+      if (!state.reminders.notifiedKeys[a.key]) {
+        state.reminders.notifiedKeys[a.key] = Date.now();
+        changed = true;
+      }
+      return;
+    }
+
     if (!state.reminders.notifiedKeys[a.key]) {
       state.reminders.notifiedKeys[a.key] = Date.now();
       changed = true;
@@ -1092,7 +1289,9 @@ function checkAllReminders() {
   });
 
   if (changed) {
-    saveState();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
   }
 }
 
@@ -1105,13 +1304,15 @@ function toggleReminderPref(field, val) {
 
 function resetNotifiedHistory() {
   state.reminders.notifiedKeys = {};
+  Object.keys(nativeScheduledKeys).forEach(k => delete nativeScheduledKeys[k]);
   saveState();
   showToast('Notification history reset — due alerts will re-notify');
   checkAllReminders();
 }
 
 function openRemindersModal() {
-  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const ln = getNativeLN();
+  const perm = ln ? (ui.nativeNotifGranted ? 'granted' : 'default') : (('Notification' in window) ? Notification.permission : 'unsupported');
   const isGranted = perm === 'granted' && state.reminders.enabled;
   const alerts = collectDueAlerts();
   const upcomingTodos = (state.checklist || [])
@@ -1122,12 +1323,12 @@ function openRemindersModal() {
     <div class="card" style="padding:12px;margin-bottom:12px;background:var(--card-elevated);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:800;">System Notifications</div>
-          <div class="xs muted">Status: <strong style="color:${isGranted ? 'var(--ok)' : 'var(--warn)'};">${isGranted ? 'Enabled' : perm === 'denied' ? 'Blocked in Browser' : 'Off'}</strong></div>
+          <div style="font-weight:800;">${ln ? 'Native Android Offline Alarms' : 'System Notifications'}</div>
+          <div class="xs muted">Status: <strong style="color:${isGranted ? 'var(--ok)' : 'var(--warn)'};">${isGranted ? (ln ? 'Enabled (Works When Closed)' : 'Enabled') : perm === 'denied' ? 'Blocked in Browser' : 'Off'}</strong></div>
         </div>
         <div style="display:flex;gap:6px;">
           ${isGranted
-            ? `<button class="btn btn-outline btn-sm" onclick="sendSystemNotification('SteelFlow Test Alert','Shop-floor notifications are working properly.','steelflow-test');showToast('Test notification sent')">Test Alert</button>`
+            ? `<button class="btn btn-outline btn-sm" onclick="sendSystemNotification('SteelFlow Test Alert','Shop-floor notifications are working properly.','steelflow-test').then(ok=>{if(ok)showToast('Notification dispatched to Android');})">Test Alert</button>`
             : `<button class="btn btn-primary btn-sm" onclick="enableNotifications()">Enable Alerts</button>`
           }
         </div>
@@ -1139,7 +1340,7 @@ function openRemindersModal() {
           <input type="checkbox" ${state.reminders.todoAlerts ? 'checked' : ''} onchange="toggleReminderPref('todoAlerts', this.checked)" />
         </label>
         <label class="switch-row">
-          <span class="small"><strong>Work Order Deadlines</strong> (due today / tomorrow / overdue)</span>
+          <span class="small"><strong>Work Order Deadlines</strong> (9:00 AM on due date)</span>
           <input type="checkbox" ${state.reminders.jobAlerts ? 'checked' : ''} onchange="toggleReminderPref('jobAlerts', this.checked)" />
         </label>
         <label class="switch-row">
@@ -1147,7 +1348,7 @@ function openRemindersModal() {
           <input type="checkbox" ${state.reminders.stockAlerts ? 'checked' : ''} onchange="toggleReminderPref('stockAlerts', this.checked)" />
         </label>
         <label class="switch-row">
-          <span class="small"><strong>Purchase Order Deliveries</strong> (expected today / overdue)</span>
+          <span class="small"><strong>Purchase Order Deliveries</strong> (9:30 AM on expected date)</span>
           <input type="checkbox" ${state.reminders.poAlerts ? 'checked' : ''} onchange="toggleReminderPref('poAlerts', this.checked)" />
         </label>
       </div>
@@ -1187,11 +1388,13 @@ function openRemindersModal() {
     ` : ''}
 
     <div class="xs muted" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-      Tip: Android browser notifications fire while SteelFlow Pro is open or waking up. For tasks that must ring even when the app is closed, tap the <strong>📅</strong> icon on any scheduled To-Do to save an alarm to your phone's Calendar.
+      ${ln
+        ? 'Native APK Mode: Scheduled To-Do, Work Order, and PO alarms are registered with Android AlarmManager and fire offline even when the app is closed.'
+        : 'Browser PWA Mode: Notifications fire while the app is open. For closed-app alarms, use the Android APK build or tap 📅 on any scheduled To-Do to save a Calendar alarm.'
+      }
     </div>
   `, `<button class="btn btn-primary" onclick="closeModal()">Done</button>`);
 
-  // Bind alert action callbacks cleanly
   alerts.forEach((a, idx) => {
     const btn = document.getElementById('remAct_' + idx);
     if (btn && a.onAction) btn.onclick = a.onAction;
@@ -2753,21 +2956,21 @@ function renderToolkit() {
       <div id="cutOptimizerResult"></div>
     `;
   } else {
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    const notifPerm = ('Notification' in window) ? Notification.permission : 'unsupported';
-    const notifOn = notifPerm === 'granted' && state.reminders.enabled;
+    const isNative = Boolean(getNativeLN());
+    const isStandalone = isNative || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    const notifOn = isNotificationAllowed();
     body = `
       <div class="card" style="margin-bottom:12px;">
-        <div class="section-title" style="margin-bottom:8px;">Android PWA & Notification Status</div>
-        <div class="list-row"><span>Display Mode</span><span class="badge ${isStandalone ? 'badge-ok' : 'badge-primary'}">${isStandalone ? 'Installed Standalone App' : 'Browser Mode'}</span></div>
-        <div class="list-row"><span>Offline Engine (Service Worker)</span><span class="badge badge-ok" id="swStatusBadge">${esc(ui.swStatus)}</span></div>
-        <div class="list-row"><span>Reminder Notifications</span><span class="badge ${notifOn ? 'badge-ok' : 'badge-warn'}">${notifOn ? 'Enabled' : 'Off'}</span></div>
+        <div class="section-title" style="margin-bottom:8px;">Android App & Notification Status</div>
+        <div class="list-row"><span>Display Mode</span><span class="badge ${isStandalone ? 'badge-ok' : 'badge-primary'}">${isNative ? 'Native Android APK' : isStandalone ? 'Installed Standalone PWA' : 'Browser Mode'}</span></div>
+        <div class="list-row"><span>Offline Engine</span><span class="badge badge-ok" id="swStatusBadge">${isNative ? 'Native Local Bundle' : esc(ui.swStatus)}</span></div>
+        <div class="list-row"><span>Reminder Notifications</span><span class="badge ${notifOn ? 'badge-ok' : 'badge-warn'}">${notifOn ? (isNative ? 'Native Alarms Active' : 'Enabled') : 'Off'}</span></div>
         <div class="list-row"><span>Company Name (for PO Slips)</span>
           <input class="input" style="max-width:210px;padding:6px 10px;" value="${esc(state.companyName)}" onchange="state.companyName=this.value;saveState();showToast('Company name saved')" />
         </div>
         <div style="margin-top:12px;" class="btn-row">
           <button class="btn btn-primary btn-sm" onclick="openRemindersModal()">🔔 Configure Reminders</button>
-          <button class="btn btn-outline btn-sm" onclick="triggerInstall()">Install to Home Screen</button>
+          ${!isNative ? `<button class="btn btn-outline btn-sm" onclick="triggerInstall()">Install to Home Screen</button>` : ''}
           <button class="btn btn-outline btn-sm" onclick="toggleTheme()">Switch Theme</button>
         </div>
       </div>
@@ -3217,6 +3420,11 @@ function openQuickAdd() {
 function updateNetworkStatus() {
   const dot = document.getElementById('netDot');
   const lbl = document.getElementById('netLabel');
+  if (getNativeLN()) {
+    dot.className = 'status-dot online';
+    lbl.textContent = navigator.onLine ? 'Native APK · Offline Ready' : 'Native APK · Offline Mode';
+    return;
+  }
   if (navigator.onLine) {
     dot.className = 'status-dot online';
     lbl.textContent = 'Online · Offline Ready';
@@ -3230,6 +3438,7 @@ window.addEventListener('online', updateNetworkStatus);
 window.addEventListener('offline', updateNetworkStatus);
 
 window.addEventListener('beforeinstallprompt', (e) => {
+  if (getNativeLN()) return;
   e.preventDefault();
   ui.deferredInstallPrompt = e;
   document.getElementById('installBtn')?.classList.add('show');
@@ -3253,7 +3462,7 @@ async function triggerInstall() {
   }
 }
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !getNativeLN()) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
       .then(() => {
@@ -3273,6 +3482,24 @@ if ('serviceWorker' in navigator) {
 applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 updateNetworkStatus();
 renderActiveView();
+
+const bootLN = getNativeLN();
+if (bootLN) {
+  ui.swStatus = 'Native Local Bundle';
+  bootLN.checkPermissions().then(p => {
+    ui.nativeNotifGranted = (p.display === 'granted');
+    if (ui.nativeNotifGranted && state.reminders.enabled) {
+      syncNativeReminders();
+    }
+  }).catch(() => {});
+
+  if (bootLN.addListener) {
+    bootLN.addListener('localNotificationActionPerformed', () => {
+      updateReminderBadge();
+      renderActiveView();
+    });
+  }
+}
 
 setTimeout(checkAllReminders, 1500);
 setInterval(checkAllReminders, 30000);
