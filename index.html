@@ -538,7 +538,7 @@
       <div class="brand-logo"><img src="./Icons/icon-192.png" alt="WX" onerror="this.remove();this.parentElement.textContent='WX';" /></div>
       <div>
         <div class="brand-title">WorkFlowX</div>
-        <div class="brand-sub">Production Coordinator · v2.1.0</div>
+        <div class="brand-sub">Production Coordinator · v2.2.0</div>
       </div>
     </div>
     <button class="rail-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
@@ -662,13 +662,9 @@ const STORAGE_KEY = 'workflowx_pro_v2';
 const THEME_KEY = 'workflowx_theme';
 
 const DEFAULT_STAGES = [
-  'Cutting',
-  'Bending & Shearing',
-  'Welding',
-  'Grinding & Buffing',
+  'In Production',
   'Powder Coating',
-  'Electrification',
-  'Assembly & Hardware',
+  'Assembly',
   'QC & Dispatch'
 ];
 
@@ -745,6 +741,7 @@ function defaultState() {
   return {
     companyName: 'Standard Educational Furniture',
     categories: [...DEFAULT_CATEGORIES],
+    boardMaterials: [...BOARD_MATERIALS],
     bomTemplates: [],
     driveBackup: {
       scriptUrl: '',
@@ -821,6 +818,7 @@ function loadState() {
       const def = defaultState();
       const merged = Object.assign(def, parsed);
       merged.categories = Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...DEFAULT_CATEGORIES];
+      merged.boardMaterials = Array.isArray(parsed.boardMaterials) && parsed.boardMaterials.length ? parsed.boardMaterials : [...BOARD_MATERIALS];
       merged.bomTemplates = Array.isArray(parsed.bomTemplates) ? parsed.bomTemplates : [];
       merged.reminders = Object.assign(def.reminders, parsed.reminders || {});
       merged.reminders.notifiedKeys = merged.reminders.notifiedKeys || {};
@@ -1590,9 +1588,10 @@ function renderProjects() {
   el.innerHTML = `
     <div class="search-bar">
       <input class="input" id="projectSearchInput" placeholder="Search WO#, school/client, address, item, model..." value="${esc(ui.projectSearch)}" oninput="ui.projectSearch=this.value;renderProjectsList()" />
-      <button class="btn btn-primary" onclick="openProjectCreateModal()">+ Project</button> <button class="btn btn-soft btn-sm" onclick="importProjectsFromGoogleSheet()">Import Sheet</button>
-<button class="btn btn-accent btn-sm" onclick="document.getElementById('woCamInp').click()">📷 Scan WO</button>
-<input type="file" id="woCamInp" accept="image/*" capture="environment" style="display:none;" onchange="scanWorkOrderPhoto(event)" />
+      <button class="btn btn-soft btn-sm" onclick="importProjectsFromGoogleSheet()">Import Sheet</button>
+      <button class="btn btn-accent btn-sm" onclick="document.getElementById('woCamInp').click()">📷 Scan WO</button>
+      <input type="file" id="woCamInp" accept="image/*" capture="environment" style="display:none;" onchange="scanWorkOrderPhoto(event)" />
+      <button class="btn btn-primary" onclick="openProjectCreateModal()">+ Project</button>
     </div>
     <div class="chip-row" style="margin-bottom:10px;" id="projectStatusChips"></div>
     <div class="cards-grid" id="projectsCardsWrap"></div>
@@ -1689,10 +1688,11 @@ function openProjectCreateModal() {
       <div class="form-group"><label class="form-label">Work Order #</label><input class="input" id="fpCode" value="WO-2612-${nextNum}" /></div>
       <div class="form-group"><label class="form-label">Order Date</label><input class="input" type="date" id="fpOrderDate" value="${todayISO(0)}" /></div>
     </div>
-    <div class="form-group"><label class="form-label">Client / Institution / Project Name</label><input class="input" id="fpClient" placeholder="e.g., Moothedath Higher Secondary School" /></div>
+    <div class="form-group"><label class="form-label">Client / Institution / Project Name</label><input class="input" id="fpClient" placeholder="" /></div>
+    <div class="form-group"><label class="form-label">Address / Site Location</label><input class="input" id="fpAddress" placeholder="" /></div>
     <div class="form-grid-2">
-      <div class="form-group"><label class="form-label">Address / Site Location</label><input class="input" id="fpAddress" placeholder="e.g., Thaliparambu" /></div>
-      <div class="form-group"><label class="form-label">Contact Phone / Person</label><input class="input" id="fpContact" placeholder="Phone or name" /></div>
+      <div class="form-group"><label class="form-label">Contact Name</label><input class="input" id="fpContactName" placeholder="" /></div>
+      <div class="form-group"><label class="form-label">Phone Number</label><input class="input" type="tel" id="fpContactPhone" placeholder="" /></div>
     </div>
     <div class="form-grid-2">
       <div class="form-group"><label class="form-label">Due Date</label><input class="input" type="date" id="fpDueDate" value="" /></div>
@@ -1721,7 +1721,9 @@ async function saveNewProject(status) {
     id: uid('p'),
     code, client,
     address: document.getElementById('fpAddress').value.trim(),
-    contact: document.getElementById('fpContact').value.trim(),
+    contactName: document.getElementById('fpContactName').value.trim(),
+    contactPhone: document.getElementById('fpContactPhone').value.trim(),
+    contact: [document.getElementById('fpContactName').value.trim(), document.getElementById('fpContactPhone').value.trim()].filter(Boolean).join(' · '),
     orderDate: document.getElementById('fpOrderDate').value || todayISO(0),
     dueDate: document.getElementById('fpDueDate').value || '',
     status,
@@ -1753,9 +1755,10 @@ function openProjectEditModal(projId) {
       </div>
     </div>
     <div class="form-group"><label class="form-label">Client / Project Name</label><input class="input" id="epClient" value="${esc(p.client)}" /></div>
+    <div class="form-group"><label class="form-label">Address</label><input class="input" id="epAddress" value="${esc(p.address || '')}" /></div>
     <div class="form-grid-2">
-      <div class="form-group"><label class="form-label">Address</label><input class="input" id="epAddress" value="${esc(p.address || '')}" /></div>
-      <div class="form-group"><label class="form-label">Contact</label><input class="input" id="epContact" value="${esc(p.contact || '')}" /></div>
+      <div class="form-group"><label class="form-label">Contact Name</label><input class="input" id="epContactName" value="${esc(p.contactName || '')}" /></div>
+      <div class="form-group"><label class="form-label">Phone Number</label><input class="input" type="tel" id="epContactPhone" value="${esc(p.contactPhone || p.contact || '')}" /></div>
     </div>
     <div class="form-grid-2">
       <div class="form-group"><label class="form-label">Order Date</label><input class="input" type="date" id="epOrderDate" value="${esc(p.orderDate || '')}" /></div>
@@ -1776,7 +1779,9 @@ function saveProjectEdits(projId) {
   p.status = document.getElementById('epStatus').value;
   p.client = document.getElementById('epClient').value.trim() || p.client;
   p.address = document.getElementById('epAddress').value.trim();
-  p.contact = document.getElementById('epContact').value.trim();
+  p.contactName = document.getElementById('epContactName').value.trim();
+  p.contactPhone = document.getElementById('epContactPhone').value.trim();
+  p.contact = [p.contactName, p.contactPhone].filter(Boolean).join(' · ');
   p.orderDate = document.getElementById('epOrderDate').value || '';
   p.dueDate = document.getElementById('epDueDate').value || '';
   p.notes = document.getElementById('epNotes').value.trim();
@@ -1790,6 +1795,13 @@ function saveProjectEdits(projId) {
 async function changeProjectStatus(projId, newStatus) {
   const p = state.projects.find(x => x.id === projId);
   if (!p) return;
+  if (newStatus === 'Completed') {
+    const items = p.items || [];
+    const allDelivered = items.length > 0 && items.every(it => it.deliveryStatus === 'Delivery Completed');
+    if (!allDelivered) {
+      return showToast('Mark every item as Delivery Completed before completing this project');
+    }
+  }
   const ok = await askConfirm(`Mark Project as ${newStatus}?`, `Change "${p.code} — ${p.client}" status to ${newStatus}?`, `Set ${newStatus}`);
   if (!ok) return;
   p.status = newStatus;
@@ -1914,8 +1926,9 @@ function openProjectFolder(projId, tab = 'items') {
 
               <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                 <span class="xs muted" style="font-weight:700;">Delivery:</span>
-                <button type="button" class="btn btn-xs ${it.deliveryStatus === 'Delivery Completed' ? 'btn-ok' : 'btn-outline'}" onclick="setItemDeliveryStatus('${p.id}','${it.id}','Delivery Completed')">Delivery Completed</button>
-                <button type="button" class="btn btn-xs ${it.deliveryStatus === 'Delivery Incomplete' ? 'btn-danger' : 'btn-outline'}" onclick="setItemDeliveryStatus('${p.id}','${it.id}','Delivery Incomplete')">Delivery Incomplete</button>
+                <button type="button" class="btn btn-xs ${it.deliveryStatus === 'Delivery Completed' ? 'btn-ok' : 'btn-outline'}" ${im.done < im.total ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''} onclick="setItemDeliveryStatus('${p.id}','${it.id}','Delivery Completed')">Delivery Completed</button>
+                <button type="button" class="btn btn-xs ${it.deliveryStatus === 'Delivery Incomplete' ? 'btn-danger' : 'btn-outline'}" ${im.done < im.total ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''} onclick="setItemDeliveryStatus('${p.id}','${it.id}','Delivery Incomplete')">Delivery Incomplete</button>
+                ${im.done < im.total ? `<span class="xs muted">Complete ${im.done}/${im.total} units in Batch Tracker to unlock Delivery</span>` : ''}
                 ${it.deliveryStatus === 'Delivery Incomplete' ? `
                   <input class="input" style="margin-top:5px;padding:7px 9px;font-size:12px;" placeholder="Enter reason / client complaint..." value="${esc(it.deliveryReason || '')}" onchange="saveItemDeliveryReason('${p.id}','${it.id}',this.value)" />
                 ` : ''}
@@ -1993,16 +2006,25 @@ function openProjectFolder(projId, tab = 'items') {
             <div><div style="font-weight:700;">${esc(dc.dcNo)} · ${esc(dc.process)} <span class="badge ${dc.status === 'Returned' ? 'badge-ok' : dc.status === 'Draft' ? 'badge-neutral' : 'badge-warn'}">${esc(dc.status)}</span></div><div class="xs muted">${esc(dc.vendor)} · ${dc.qtySent} pcs · ${fmtDate(dc.date)}</div></div>
             <div style="display:flex;gap:5px;">
               ${dc.status === 'Draft' ? `<button class="btn btn-primary btn-sm" onclick="updateProjectDcStatus('${p.id}','${dc.id}','Sent Out')">Send Out</button>` : ''}
-              ${dc.status === 'Sent Out' ? `<button class="btn btn-ok btn-sm" onclick="updateProjectDcStatus('${p.id}','${dc.id}','Returned')">Returned</button>` : ''}
+              ${dc.status === 'Sent Out' ? `<button class="btn btn-ok btn-sm" onclick="updateProjectDcStatus('${p.id}','${dc.id}','Returned')">Returned</button><button class="btn btn-danger btn-sm" onclick="revertProjectChallan('${p.id}','${dc.id}')">Revert</button>` : ''}
             </div>
           </div>
         `).join('')
       }
     `;
   } else if (tab === 'snags') {
+    const snagMode = ui.snagListMode || 'bullet';
+    const snagInit = snagMode === 'number' ? '1. ' : '• ';
     bodyHtml = `
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input class="input" id="pSnagTxt" placeholder="Log QC defect or rework note..." />
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+        <span class="xs muted">Press <strong>Enter</strong> to add the next item automatically</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="btn btn-xs ${snagMode === 'bullet' ? 'btn-soft' : 'btn-outline'}" onclick="setSnagListMode('${p.id}','bullet')">• Bullet</button>
+          <button type="button" class="btn btn-xs ${snagMode === 'number' ? 'btn-soft' : 'btn-outline'}" onclick="setSnagListMode('${p.id}','number')">1. Numbered</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:flex-start;">
+        <textarea class="input" id="pSnagTxt" rows="3" onkeydown="handleSnagKeydown(event)">${snagInit}</textarea>
         <button class="btn btn-primary" onclick="addProjectSnag('${p.id}')">Add</button>
       </div>
       ${(p.snags || []).length === 0 ? `<div class="muted small">No QC snags logged.</div>` :
@@ -2022,7 +2044,13 @@ function openProjectFolder(projId, tab = 'items') {
       <div class="btn-row">
         <button class="btn btn-outline btn-xs" onclick="openRescheduleProjectModal('${p.id}')">Set New Due Date</button>
         <button class="btn btn-soft btn-xs" onclick="downloadPackingSlipPDF('${p.id}')">Packing Slip PDF</button>
-        ${p.status !== 'Completed' ? `<button class="btn btn-ok btn-xs" onclick="changeProjectStatus('${p.id}','Completed')">✓ Mark Completed</button>` : `<span class="badge badge-ok">Completed</span>`}
+        ${(() => {
+          const allDeliv = (p.items || []).length > 0 && (p.items || []).every(it => it.deliveryStatus === 'Delivery Completed');
+          const delivCount = (p.items || []).filter(it => it.deliveryStatus === 'Delivery Completed').length;
+          return p.status !== 'Completed'
+            ? `<button class="btn btn-ok btn-xs" ${allDeliv ? '' : 'disabled style="opacity:0.45;cursor:not-allowed;"'} title="${allDeliv ? 'Mark project completed' : `Deliver all items first (${delivCount}/${(p.items || []).length})`}" onclick="changeProjectStatus('${p.id}','Completed')">✓ Mark Completed</button>`
+            : `<span class="badge badge-ok">Completed</span>`;
+        })()}
       </div>
     </div>
     <div class="subtabs">
@@ -2097,16 +2125,30 @@ function openProjectItemEditor(projId, itemId = null) {
     <div class="form-grid-3">
       <div class="form-group"><label class="form-label">Sl No</label><input class="input" type="number" id="fiSl" value="${it ? it.slNo : (p.items.length + 1)}" /></div>
       <div class="form-group"><label class="form-label">Model No</label><input class="input" id="fiModel" value="${esc(it?.modelNo || '')}" placeholder="e.g., CTMZ / Q-377" /></div>
-      <div class="form-group"><label class="form-label">CTMZ (Custom)</label>
-        <select id="fiCtmz"><option value="Y" ${it?.ctmz === 'Y' ? 'selected' : ''}>Y (Yes)</option><option value="NO" ${it?.ctmz !== 'Y' ? 'selected' : ''}>NO</option></select>
+      <div class="form-group"><label class="form-label">Customized</label>
+        <select id="fiCtmz"><option value="Yes" ${(it?.ctmz === 'Y' || it?.ctmz === 'Yes') ? 'selected' : ''}>Yes</option><option value="No" ${(it?.ctmz !== 'Y' && it?.ctmz !== 'Yes') ? 'selected' : ''}>No</option></select>
       </div>
     </div>
     <div class="form-group"><label class="form-label">Item Description</label><input class="input" id="fiName" value="${esc(it?.name || '')}" placeholder="e.g., Computer Table Single Faced 3 Module" /></div>
-    <div class="form-grid-3">
-      <div class="form-group"><label class="form-label">Size (L×W×H)</label><input class="input" id="fiSize" value="${esc(it?.size || '')}" placeholder="2100 x 500 x 1000 MM" /></div>
-      <div class="form-group"><label class="form-label">Frame Colour</label><input class="input" id="fiFrameCol" value="${esc(it?.frameColour || '')}" placeholder="XDEMR / CG" /></div>
-      <div class="form-group"><label class="form-label">Top Colour</label><input class="input" id="fiTopCol" value="${esc(it?.topColour || '')}" placeholder="XDEMR / Teak" /></div>
-    </div>
+    ${(() => {
+      const szParts = String(it?.size || '').split(/\s*[xX×]\s*/).map(s => s.replace(/\s*(mm|cm)$/i, '').trim());
+      const szL = szParts[0] || '', szW = szParts[1] || '', szH = szParts[2] || '';
+      return `
+      <div class="form-group">
+        <label class="form-label">Size (L × W × H)</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input class="input" id="fiSizeL" value="${esc(szL)}" placeholder="L" />
+          <span class="muted" style="font-weight:800;">×</span>
+          <input class="input" id="fiSizeW" value="${esc(szW)}" placeholder="W" />
+          <span class="muted" style="font-weight:800;">×</span>
+          <input class="input" id="fiSizeH" value="${esc(szH)}" placeholder="H" />
+        </div>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group"><label class="form-label">Frame Colour</label><input class="input" id="fiFrameCol" value="${esc(it?.frameColour || '')}" placeholder="e.g., CG / Black" /></div>
+        <div class="form-group"><label class="form-label">Top Colour</label><input class="input" id="fiTopCol" value="${esc(it?.topColour || '')}" placeholder="e.g., Teak / Grey" /></div>
+      </div>`;
+    })()}
     <div class="form-grid-3">
       <div class="form-group"><label class="form-label">Order Qty</label><input class="input" type="number" id="fiQty" min="1" value="${it ? it.qty : 1}" /></div>
       <div class="form-group"><label class="form-label">Unit Rate (₹)</label><input class="input" type="number" id="fiRate" min="0" step="any" value="${it ? it.rate : 0}" /></div>
@@ -2126,7 +2168,7 @@ function openProjectItemEditor(projId, itemId = null) {
     <div class="card" style="padding:11px;background:var(--card-elevated);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <div><div class="small" style="font-weight:800;">Top & Board Cutting List (Per Unit)</div><div class="xs muted">Add desk top, bench seat, backrest, etc.</div></div>
-        <button type="button" class="btn btn-soft btn-sm" onclick="addTempItemPanel()">+ Add Panel</button>
+        <div style="display:flex;gap:5px;"><button type="button" class="btn btn-outline btn-xs" onclick="openBoardMaterialsManagerModal('${p.id}','${itemId || ''}')">Manage Materials</button><button type="button" class="btn btn-soft btn-sm" onclick="addTempItemPanel()">+ Add Panel</button></div>
       </div>
       <div id="itemPanelsEditorWrap"></div>
     </div>
@@ -2175,7 +2217,7 @@ function renderItemPanelsEditor() {
         <input class="input" style="padding:6px 8px;font-size:12px;" type="number" value="${pn.thick}" placeholder="Thick mm" onchange="tempItemPanels[${idx}].thick=Number(this.value)||18" />
       </div>
       <div class="form-grid-3">
-        <select style="padding:6px 8px;font-size:12px;" onchange="tempItemPanels[${idx}].material=this.value">${BOARD_MATERIALS.map(bm => `<option value="${esc(bm)}" ${pn.material === bm ? 'selected' : ''}>${esc(bm)}</option>`).join('')}</select>
+        <select style="padding:6px 8px;font-size:12px;" onchange="tempItemPanels[${idx}].material=this.value"><option value="">-- Select Material --</option>${(state.boardMaterials || BOARD_MATERIALS).map(bm => `<option value="${esc(bm)}" ${pn.material === bm ? 'selected' : ''}>${esc(bm)}</option>`).join('')}</select>
         <input class="input" style="padding:6px 8px;font-size:12px;" value="${esc(pn.topColour || '')}" placeholder="Top Colour" onchange="tempItemPanels[${idx}].topColour=this.value" />
         <input class="input" style="padding:6px 8px;font-size:12px;" type="number" min="1" value="${pn.qtyPerUnit || 1}" placeholder="Pcs/Unit" onchange="tempItemPanels[${idx}].qtyPerUnit=Math.max(1,Number(this.value)||1)" />
       </div>
@@ -2185,8 +2227,7 @@ function renderItemPanelsEditor() {
 }
 
 function addTempItemPanel() {
-  const defaultTopCol = document.getElementById('fiTopCol')?.value.trim() || 'XDEMR';
-  tempItemPanels.push({ id: uid('pn'), partName: tempItemPanels.length === 0 ? 'Main Top' : 'Backrest / Panel ' + (tempItemPanels.length + 1), len: 1200, wid: 450, thick: 18, material: 'XDEMR', topColour: defaultTopCol, qtyPerUnit: 1, remarks: '2mm PVC lipping' });
+  tempItemPanels.push({ id: uid('pn'), partName: '', len: '', wid: '', thick: '', material: '', topColour: '', qtyPerUnit: '', remarks: '' });
   renderItemPanelsEditor();
 }
 
@@ -2209,7 +2250,7 @@ async function saveProjectItem(projId, itemId) {
     modelNo: document.getElementById('fiModel').value.trim(),
     name,
     ctmz: document.getElementById('fiCtmz').value,
-    size: document.getElementById('fiSize').value.trim(),
+    size: [document.getElementById('fiSizeL')?.value.trim(), document.getElementById('fiSizeW')?.value.trim(), document.getElementById('fiSizeH')?.value.trim()].filter(Boolean).join(' x '),
     frameColour: document.getElementById('fiFrameCol').value.trim(),
     topColour: document.getElementById('fiTopCol').value.trim(),
     qty: Math.max(1, Number(document.getElementById('fiQty').value) || 1),
@@ -2279,10 +2320,22 @@ function openBatchTrackerModal(projId, itemId) {
 }
 
 function recalcBatchBalance(total) {
-  const done = Math.max(0, Number(document.getElementById('btDoneInput')?.value) || 0);
-  let active = 0;
-  document.querySelectorAll('.bt-stage-inp').forEach(inp => { active += Math.max(0, Number(inp.value) || 0); });
-  const rem = total - done - active;
+  let qcVal = null;
+  let activeNonQc = 0;
+  document.querySelectorAll('.bt-stage-inp').forEach(inp => {
+    const q = Math.max(0, Number(inp.value) || 0);
+    if ((inp.dataset.stage || '').toLowerCase().includes('qc')) {
+      qcVal = q;
+    } else {
+      activeNonQc += q;
+    }
+  });
+  const doneInp = document.getElementById('btDoneInput');
+  if (qcVal !== null && doneInp) {
+    doneInp.value = qcVal;
+  }
+  const done = Math.max(0, Number(doneInp?.value) || 0);
+  const rem = total - done - activeNonQc;
   const badge = document.getElementById('btBalanceBadge');
   if (!badge) return;
   if (rem < 0) { badge.className = 'badge badge-danger'; badge.textContent = `Exceeds order by ${Math.abs(rem)} pcs!`; }
@@ -2293,16 +2346,21 @@ async function saveBatchTracker(projId, itemId) {
   const p = state.projects.find(x => x.id === projId);
   const it = p?.items.find(x => x.id === itemId);
   if (!p || !it) return;
-  const done = Math.max(0, Number(document.getElementById('btDoneInput').value) || 0);
+  let done = Math.max(0, Number(document.getElementById('btDoneInput').value) || 0);
   const newStageQty = {};
-  let active = 0;
+  let activeNonQc = 0;
   document.querySelectorAll('.bt-stage-inp').forEach(inp => {
     const q = Math.max(0, Number(inp.value) || 0);
-    if (q > 0) newStageQty[inp.dataset.stage] = q;
-    active += q;
+    const isQc = (inp.dataset.stage || '').toLowerCase().includes('qc');
+    if (isQc) {
+      done = q;
+    } else {
+      if (q > 0) newStageQty[inp.dataset.stage] = q;
+      activeNonQc += q;
+    }
   });
-  if (done + active > it.qty) return showToast(`Total (${done + active}) exceeds order qty (${it.qty})`);
-  const ok = await askConfirm('Update Batch Stage Quantities?', `Save progress for "${it.name}"?\nCompleted: ${done}/${it.qty} · In Stages: ${active} · Not Started: ${it.qty - done - active}`, 'Save Progress');
+  if (done + activeNonQc > it.qty) return showToast(`Total (${done + activeNonQc}) exceeds order qty (${it.qty})`);
+  const ok = await askConfirm('Update Batch Stage Quantities?', `Save progress for "${it.name}"?\nCompleted & Ready: ${done}/${it.qty} · In Stages: ${activeNonQc} · Not Started: ${it.qty - done - activeNonQc}`, 'Save Progress');
   if (!ok) return;
   it.doneQty = done; it.stageQty = newStageQty;
   saveState(); renderActiveView(); openProjectFolder(projId, 'items'); showToast('Batch progress updated');
@@ -2346,11 +2404,26 @@ async function addProjectChallan(projId) {
   const qtySent = Number(document.getElementById('pDcQty').value) || 0;
   const status = document.getElementById('pDcStatus').value;
   if (!dcNo || !vendor || !qtySent) return showToast('Enter DC No, vendor, and quantity');
+  const totalOrderQty = projectMetrics(p).totalUnits;
+  const alreadySent = (p.challans || []).filter(c => c.status !== 'Returned').reduce((s, c) => s + (Number(c.qtySent) || 0), 0);
+  if (totalOrderQty > 0 && alreadySent + qtySent > totalOrderQty) {
+    return showToast(`Cannot exceed order qty (${totalOrderQty} pcs). Already out: ${alreadySent} pcs.`);
+  }
   const ok = await askConfirm('Log Delivery Challan?', `Save ${dcNo} (${qtySent} pcs to ${vendor}) as ${status}?`, 'Save DC');
   if (!ok) return;
   p.challans = p.challans || [];
   p.challans.unshift({ id: uid('dc'), dcNo, vendor, process, qtySent, status, date: todayISO(0) });
   saveState(); renderActiveView(); openProjectFolder(projId, 'challans'); showToast('Delivery Challan logged');
+}
+
+async function revertProjectChallan(projId, dcId) {
+  const p = state.projects.find(x => x.id === projId);
+  const dc = (p?.challans || []).find(c => c.id === dcId);
+  if (!p || !dc) return;
+  const ok = await askConfirm('Revert Delivery Challan?', `Undo & remove ${dc.dcNo} (${dc.qtySent} pcs sent to ${dc.vendor})?`, 'Revert DC', true);
+  if (!ok) return;
+  p.challans = p.challans.filter(c => c.id !== dcId);
+  saveState(); renderActiveView(); openProjectFolder(projId, 'challans'); showToast(`${dc.dcNo} reverted`);
 }
 
 function updateProjectDcStatus(projId, dcId, newStatus) {
@@ -2360,13 +2433,32 @@ function updateProjectDcStatus(projId, dcId, newStatus) {
   dc.status = newStatus; saveState(); renderActiveView(); openProjectFolder(projId, 'challans'); showToast(`${dc.dcNo} updated to ${newStatus}`);
 }
 
+function setSnagListMode(projId, mode) {
+  ui.snagListMode = mode;
+  openProjectFolder(projId, 'snags');
+}
+
+function handleSnagKeydown(event) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  const ta = event.target;
+  const val = ta.value;
+  const mode = ui.snagListMode || 'bullet';
+  const lines = val.split('\n');
+  const nextMarker = mode === 'number' ? `${lines.length + 1}. ` : '• ';
+  ta.value = val + '\n' + nextMarker;
+}
+
 function addProjectSnag(projId) {
   const p = state.projects.find(x => x.id === projId);
-  const txt = document.getElementById('pSnagTxt').value.trim();
-  if (!p || !txt) return;
+  const raw = document.getElementById('pSnagTxt')?.value || '';
+  if (!p || !raw.trim()) return;
   p.snags = p.snags || [];
-  p.snags.unshift({ id: uid('sn'), text: txt, resolved: false });
+  const entries = raw.split('\n').map(l => l.replace(/^\s*(?:•|-|\*|\d+\.)\s*/, '').trim()).filter(Boolean);
+  if (!entries.length) return showToast('Enter at least one snag note');
+  entries.reverse().forEach(txt => { p.snags.unshift({ id: uid('sn'), text: txt, resolved: false }); });
   saveState(); openProjectFolder(projId, 'snags');
+  showToast(`Added ${entries.length} snag(s)`);
 }
 
 function toggleProjectSnag(projId, snagId) {
@@ -2819,8 +2911,9 @@ function openPOModal(prefillMatId = null, prefillVendorId = null, editPoId = nul
 
   const nextNo = existingPo ? existingPo.poNo : `PO-2612-${105 + state.pos.length + 1}`;
   openModal(existingPo ? `Edit PO — ${existingPo.poNo}` : 'Create Purchase Order', `
-    <div class="form-grid-2">
+    <div class="form-grid-3">
       <div class="form-group"><label class="form-label">PO Number</label><input class="input" id="fPoNo" value="${esc(nextNo)}" /></div>
+      <div class="form-group"><label class="form-label">Order Date</label><input class="input" type="date" id="fPoDate" value="${esc(existingPo?.date || todayISO(0))}" /></div>
       <div class="form-group"><label class="form-label">Expected Delivery</label><input class="input" type="date" id="fPoExp" value="${esc(existingPo?.expectedDate || todayISO(2))}" /></div>
     </div>
     <div class="form-grid-2">
@@ -2884,35 +2977,57 @@ async function saveNewPO(status) {
   const poNo = document.getElementById('fPoNo').value.trim() || 'PO-' + Date.now().toString().slice(-4);
   const ok = await askConfirm(status === 'Draft' ? 'Save PO as Draft?' : 'Create Purchase Order?', `Save ${poNo} with ${validItems.length} item(s) as ${status}?`, status === 'Draft' ? 'Save Draft' : 'Create PO');
   if (!ok) return;
-  const poObj = { id: editingPOId || uid('po'), poNo, date: todayISO(0), expectedDate: document.getElementById('fPoExp').value || todayISO(2), vendorId: document.getElementById('fPoVendor').value, status, gstRate: Number(document.getElementById('fPoGst').value) || 0, notes: document.getElementById('fPoNotes').value.trim(), items: validItems };
+  const poObj = { id: editingPOId || uid('po'), poNo, date: document.getElementById('fPoDate')?.value || todayISO(0), expectedDate: document.getElementById('fPoExp').value || todayISO(2), vendorId: document.getElementById('fPoVendor').value, status, gstRate: Number(document.getElementById('fPoGst').value) || 0, notes: document.getElementById('fPoNotes').value.trim(), items: validItems };
   if (editingPOId) { const idx = state.pos.findIndex(p => p.id === editingPOId); if (idx >= 0) state.pos[idx] = poObj; }
   else { state.pos.unshift(poObj); }
   editingPOId = null; saveState(); closeModal(); ui.ordersSubtab = 'pos'; switchTab('orders'); checkAllReminders(); showToast(`Purchase Order saved (${status})`);
 }
 
-async function setPOStatus(poId, status) {
+function setPOStatus(poId, status) {
   const po = state.pos.find(p => p.id === poId);
   if (!po) return;
-  const ok = await askConfirm(`Mark ${po.poNo} as ${status}?`, `Confirm marking ${po.poNo} as ${status}?`, `Mark ${status}`);
-  if (!ok) return;
+  if (status === 'Ordered') {
+    openModal(`Mark Ordered — ${po.poNo}`, `
+      <div class="small muted" style="margin-bottom:10px;">Vendor: <strong style="color:var(--text);">${esc(getVendor(po.vendorId).name)}</strong></div>
+      <div class="form-group"><label class="form-label">Order Placed Date</label><input class="input" type="date" id="poOrderDatePick" value="${esc(po.date || todayISO(0))}" /></div>
+    `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-primary" onclick="confirmMarkPOOrdered('${po.id}')">Confirm Ordered</button>`);
+    return;
+  }
   po.status = status; saveState(); renderOrders(); checkAllReminders(); showToast(`${po.poNo} marked ${status}`);
 }
 
-async function receivePO(poId) {
+function confirmMarkPOOrdered(poId) {
+  const po = state.pos.find(p => p.id === poId);
+  if (!po) return;
+  po.date = document.getElementById('poOrderDatePick')?.value || po.date || todayISO(0);
+  po.status = 'Ordered';
+  saveState(); closeModal(); renderOrders(); checkAllReminders(); showToast(`${po.poNo} marked Ordered (${fmtDate(po.date)})`);
+}
+
+function receivePO(poId) {
   const po = state.pos.find(p => p.id === poId);
   if (!po || po.status === 'Received') return;
-  const ok = await askConfirm(`Receive ${po.poNo} into Stock?`, `Mark ${po.poNo} as Received and add all ${po.items.length} line item(s) into Raw Material Stock?`, 'Receive & Add Stock');
-  if (!ok) return;
+  openModal(`Receive Stock — ${po.poNo}`, `
+    <div class="small muted" style="margin-bottom:10px;">Adds all <strong>${po.items.length}</strong> line item(s) from ${esc(getVendor(po.vendorId).name)} into Raw Material Stock.</div>
+    <div class="form-group"><label class="form-label">Date Received</label><input class="input" type="date" id="poRecvDatePick" value="${todayISO(0)}" /></div>
+  `, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button><button class="btn btn-ok" onclick="confirmReceivePO('${po.id}')">✓ Receive & Add Stock</button>`);
+}
+
+function confirmReceivePO(poId) {
+  const po = state.pos.find(p => p.id === poId);
+  if (!po || po.status === 'Received') return;
+  const recvDate = document.getElementById('poRecvDatePick')?.value || todayISO(0);
   po.status = 'Received';
+  po.receivedDate = recvDate;
   po.items.forEach(it => {
     const m = state.stock.find(x => x.id === it.materialId);
     if (m) {
       m.qty = +(Number(m.qty) + Number(it.qty)).toFixed(2);
       if (Number(it.rate) > 0) m.rate = Number(it.rate);
-      state.movements.unshift({ id: uid('mv'), date: nowStamp(), type: 'PO_RECEIPT', materialId: m.id, materialName: m.name, qty: it.qty, unit: it.unit, ref: po.poNo, note: `Received from ${getVendor(po.vendorId).name}` });
+      state.movements.unshift({ id: uid('mv'), date: fmtDate(recvDate), type: 'PO_RECEIPT', materialId: m.id, materialName: m.name, qty: it.qty, unit: it.unit, ref: po.poNo, note: `Received from ${getVendor(po.vendorId).name}` });
     }
   });
-  saveState(); renderActiveView(); showToast(`${po.poNo} received · Stock updated!`);
+  saveState(); closeModal(); renderActiveView(); showToast(`${po.poNo} received on ${fmtDate(recvDate)} · Stock updated!`);
 }
 
 async function deletePO(poId) {
@@ -3091,7 +3206,7 @@ function renderToolkit() {
 
       <div class="card" style="margin-bottom:12px;">
         <div class="section-title" style="margin-bottom:8px;">App & Notification Status</div>
-        <div class="list-row"><span>Version</span><span class="badge badge-primary">v2.1.0</span></div>
+        <div class="list-row"><span>Version</span><span class="badge badge-primary">v2.2.0</span></div>
         <div class="list-row"><span>Display Mode</span><span class="badge ${isStandalone ? 'badge-ok' : 'badge-primary'}">${isNative ? 'Native Android APK' : isStandalone ? 'Installed PWA' : 'Browser Mode'}</span></div>
         <div class="list-row"><span>Offline Engine</span><span class="badge badge-ok" id="swStatusBadge">${isNative ? 'Native Local Bundle' : esc(ui.swStatus)}</span></div>
         <div class="list-row"><span>Reminder Alerts</span><span class="badge ${notifOn ? 'badge-ok' : 'badge-warn'}">${notifOn ? 'Enabled' : 'Off'}</span></div>
@@ -3100,7 +3215,7 @@ function renderToolkit() {
           <button class="btn btn-primary btn-sm" onclick="openRemindersModal()">🔔 Configure Reminders</button>
           ${!isNative ? `<button class="btn btn-outline btn-sm" onclick="triggerInstall()">Install App</button>` : ''}
           <button class="btn btn-outline btn-sm" onclick="toggleTheme()">Switch Theme</button>
-          <button class="btn btn-outline btn-sm" onclick="openBOMTemplatesModal()">BOM Templates</button>
+          <button class="btn btn-outline btn-sm" onclick="openBOMTemplatesModal()">BOM Templates</button><button class="btn btn-outline btn-sm" onclick="openBoardMaterialsManagerModal()">Top / Board Materials</button>
         </div>
       </div>
 
@@ -3108,7 +3223,7 @@ function renderToolkit() {
         <div class="section-title" style="margin-bottom:4px;">Local File Backup & Export</div>
         <div class="xs muted" style="margin-bottom:12px;">Export or restore complete local JSON backups and CSV spreadsheets.</div>
         <div class="btn-row">
-          <button class="btn btn-primary btn-sm" onclick="exportBackupJSON()">⬇ Export Full Backup (.json)</button>
+          <button class="btn btn-primary btn-sm" onclick="shareBackupNative()">⬇ Export Full Backup (.json)</button>
           <button class="btn btn-soft btn-sm" onclick="document.getElementById('importFile').click()">⬆ Restore Backup (.json)</button>
           <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
           <button class="btn btn-outline btn-sm" onclick="exportStockCSV()">Export Stock CSV</button>
@@ -3253,17 +3368,33 @@ function runCutOptimizer() {
   const res = compute1DBars();
   if (res.errorMsg) { resEl.innerHTML = `<div class="card" style="border-color:var(--danger);color:var(--danger);">${esc(res.errorMsg)}</div>`; return; }
   if (!res.bars.length) { resEl.innerHTML = `<div class="card muted small">Add cut lengths above to generate an optimized layout.</div>`; return; }
-  resEl.innerHTML = `<div class="card"><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;"><div><div class="xs muted">Stock Bars Needed</div><div class="mono" style="font-size:20px;font-weight:800;color:var(--primary);">${res.bars.length}</div></div><div><div class="xs muted">Material Usage</div><div class="mono" style="font-size:20px;font-weight:800;color:var(--ok);">${res.utilPct}%</div></div><div><div class="xs muted">Scrap + Kerf</div><div class="mono" style="font-size:17px;font-weight:800;color:var(--warn);">${(res.totalWaste / 1000).toFixed(2)} m</div></div></div>${res.bars.map((bar, idx) => { const rem = Math.round(bar.rem); const reusable = rem >= 600; return `<div class="cut-bar-wrap"><div class="cut-bar-meta"><strong>Bar #${idx + 1}</strong><span class="xs mono ${reusable ? 'badge badge-ok' : 'muted'}">Offcut: ${rem}mm ${reusable ? '(Reusable)' : ''}</span></div><div class="cut-bar">${bar.cuts.map(c => `<div class="cut-seg" style="width:${(c.len / res.stockLen) * 100}%;background:${c.color};">${(c.len / res.stockLen) * 100 > 7 ? c.len : ''}</div>`).join('')}${rem > 0 ? `<div class="cut-waste" style="flex:1;">${rem > 250 ? rem + 'mm' : ''}</div>` : ''}</div></div>`; }).join('')}</div>`;
+  const groups = [];
+  const gMap = {};
+  res.bars.forEach(bar => {
+    const sig = bar.cuts.map(c => c.len).join('+');
+    if (!gMap[sig]) { gMap[sig] = { bar, count: 0 }; groups.push(gMap[sig]); }
+    gMap[sig].count++;
+  });
+  let runningBar = 1;
+  resEl.innerHTML = `<div class="card"><div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;"><div><div class="xs muted">Stock Bars Needed</div><div class="mono" style="font-size:20px;font-weight:800;color:var(--primary);">${res.bars.length}</div></div><div><div class="xs muted">Material Usage</div><div class="mono" style="font-size:20px;font-weight:800;color:var(--ok);">${res.utilPct}%</div></div><div><div class="xs muted">Scrap + Kerf</div><div class="mono" style="font-size:17px;font-weight:800;color:var(--warn);">${(res.totalWaste / 1000).toFixed(2)} m</div></div></div>${groups.map(g => { const start = runningBar; const end = runningBar + g.count - 1; runningBar = end + 1; const rem = Math.round(g.bar.rem); const reusable = rem >= 600; const title = g.count > 1 ? `Bar #${start}–#${end} <span class="badge badge-primary mono" style="margin-left:4px;">×${g.count} nos</span>` : `Bar #${start}`; return `<div class="cut-bar-wrap"><div class="cut-bar-meta"><strong>${title}</strong><span class="xs mono ${reusable ? 'badge badge-ok' : 'muted'}">Offcut: ${rem}mm ${reusable ? '(Reusable)' : ''}</span></div><div class="cut-bar">${g.bar.cuts.map(c => `<div class="cut-seg" style="width:${(c.len / res.stockLen) * 100}%;background:${c.color};">${(c.len / res.stockLen) * 100 > 7 ? c.len : ''}</div>`).join('')}${rem > 0 ? `<div class="cut-waste" style="flex:1;">${rem > 250 ? rem + 'mm' : ''}</div>` : ''}</div></div>`; }).join('')}</div>`;
 }
 function download1DCutListPDF() {
   const res = compute1DBars(); if (!res.bars.length) return showToast('Add valid cut lengths first');
+  const groups = [];
+  const gMap = {};
+  res.bars.forEach(bar => {
+    const sig = bar.cuts.map(c => c.len).join('+');
+    if (!gMap[sig]) { gMap[sig] = { bar, count: 0 }; groups.push(gMap[sig]); }
+    gMap[sig].count++;
+  });
+  let runningBar = 1;
   const pdf = new SimplePDFBuilder();
   pdf.addTitle(`${state.companyName} — 1D PIPE & BAR CUTTING PLAN`);
   pdf.addLine(`Date: ${fmtDate(todayISO(0))}   |   Stock Bar: ${res.stockLen} mm   |   Kerf: ${state.cutList.kerf} mm   |   Trim: ${state.cutList.trim} mm`);
   pdf.addLine(`Total Bars Required: ${res.bars.length}   |   Material Utilization: ${res.utilPct}%   |   Total Scrap: ${(res.totalWaste / 1000).toFixed(2)} m`);
   pdf.addRule();
-  pdf.addRow(['Bar #', 'Cuts on Bar (mm)', 'Remaining Offcut'], [55, 370, 105], true);
-  res.bars.forEach((bar, idx) => { const rem = Math.round(bar.rem); pdf.addRow([`Bar #${idx + 1}`, bar.cuts.map(c => `${c.len}mm (${c.label})`).join(' + '), `${rem} mm${rem >= 600 ? ' [Keep]' : ''}`], [55, 370, 105], false); });
+  pdf.addRow(['Bars / Qty', 'Cuts on Bar (mm)', 'Remaining Offcut'], [90, 335, 105], true);
+  groups.forEach(g => { const start = runningBar; const end = runningBar + g.count - 1; runningBar = end + 1; const rem = Math.round(g.bar.rem); const label = g.count > 1 ? `#${start}-#${end} (x${g.count} nos)` : `Bar #${start}`; pdf.addRow([label, g.bar.cuts.map(c => `${c.len}mm (${c.label})`).join(' + '), `${rem} mm${rem >= 600 ? ' [Keep]' : ''}`], [90, 335, 105], false); });
   pdf.save(`1D_Pipe_CutList_${todayISO(0)}.pdf`);
 }
 
@@ -3298,41 +3429,91 @@ function openLoadProjectPanelsModal() {
   openModal('Load Panels from Project Folder', `<div class="xs muted" style="margin-bottom:10px;">Select a project to import its top & backrest cutting list into the 2D optimizer:</div>${projsWithPanels.map(p => `<div class="list-row"><div><div style="font-weight:800;">${esc(p.code)} — ${esc(p.client)}</div><div class="xs muted">${getProjectAggregatedPanels(p).length} panel groups</div></div><button class="btn btn-primary btn-sm" onclick="sendProjectTopsToOptimizer('${p.id}')">Load</button></div>`).join('')}`, `<button class="btn btn-outline" onclick="closeModal()">Cancel</button>`);
 }
 function compute2DSheets() {
-  const sc = state.sheetCutList; const S_L = Number(sc.sheetLen) || 2440; const S_W = Number(sc.sheetWid) || 1220; const kerf = Math.max(0, Number(sc.kerf) || 0); const trim = Math.max(0, Number(sc.trim) || 0); const usableL = S_L - trim * 2; const usableW = S_W - trim * 2;
+  const sc = state.sheetCutList;
+  const S_L = Number(sc.sheetLen) || 2440;
+  const S_W = Number(sc.sheetWid) || 1220;
+  const kerf = Math.max(0, Number(sc.kerf) || 0);
+  const trim = Math.max(0, Number(sc.trim) || 0);
+  const usableL = S_L - trim * 2;
+  const usableW = S_W - trim * 2;
   const colorMap = {}; let cIdx = 0; const rects = []; let errorMsg = '';
   (sc.cuts || []).forEach(row => {
     const l = Number(row.len) || 0; const w = Number(row.wid) || 0; const q = Math.floor(Number(row.qty) || 0); const rot = row.rotate !== false;
     if (l <= 0 || w <= 0 || q <= 0) return;
-    if (!(l <= usableL && w <= usableW) && !(rot && w <= usableL && l <= usableW)) { errorMsg = `Panel "${row.label || l + 'x' + w}" (${l}×${w}mm) does not fit inside usable sheet (${usableL}×${usableW}mm).`; return; }
+    if (!(l <= usableL && w <= usableW) && !(rot && w <= usableL && l <= usableW)) {
+      errorMsg = `Panel "${row.label || l + 'x' + w}" (${l}×${w}mm) does not fit inside usable sheet (${usableL}×${usableW}mm).`;
+      return;
+    }
     const key = `${l}x${w}`; if (!colorMap[key]) colorMap[key] = CUT_COLORS[cIdx++ % CUT_COLORS.length];
     for (let i = 0; i < q; i++) rects.push({ len: l, wid: w, rot, label: row.label || `${l}×${w}`, color: colorMap[key], area: l * w });
   });
   if (errorMsg || !rects.length) return { errorMsg, sheets: [], S_L, S_W, utilPct: '0.0', totalPieces: 0 };
-  rects.sort((a, b) => Math.max(b.len, b.wid) - Math.max(a.len, a.wid) || b.area - a.area);
+
+  // Sort by largest area then longest side
+  rects.sort((a, b) => b.area - a.area || Math.max(b.len, b.wid) - Math.max(a.len, a.wid));
+
+  function intersects(a, b) {
+    return !(b.x >= a.x + a.w || b.x + b.w <= a.x || b.y >= a.y + a.h || b.y + b.h <= a.y);
+  }
+
+  function pruneFreeRects(freeRects) {
+    const res = [];
+    for (let i = 0; i < freeRects.length; i++) {
+      let contained = false;
+      const a = freeRects[i];
+      if (a.w <= 0 || a.h <= 0) continue;
+      for (let j = 0; j < freeRects.length; j++) {
+        if (i === j) continue;
+        const b = freeRects[j];
+        if (a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h) {
+          contained = true; break;
+        }
+      }
+      if (!contained) res.push(a);
+    }
+    return res;
+  }
+
+  function placeInSheet(sh, r) {
+    let best = null;
+    const orients = [[r.len, r.wid, false]];
+    if (r.rot && r.len !== r.wid) orients.push([r.wid, r.len, true]);
+    for (const fr of sh.freeRects) {
+      for (const [pw, ph, wasRot] of orients) {
+        if (pw <= fr.w && ph <= fr.h) {
+          const shortSide = Math.min(fr.w - pw, fr.h - ph);
+          const longSide = Math.max(fr.w - pw, fr.h - ph);
+          if (!best || shortSide < best.shortSide || (shortSide === best.shortSide && longSide < best.longSide)) {
+            best = { x: fr.x, y: fr.y, w: pw, h: ph, rotated: wasRot, shortSide, longSide };
+          }
+        }
+      }
+    }
+    if (!best) return false;
+    const used = { x: best.x, y: best.y, w: best.w + kerf, h: best.h + kerf };
+    sh.placed.push({ x: trim + best.x, y: trim + best.y, w: best.w, h: best.h, label: r.label, color: r.color, rotated: best.rotated });
+    const nextFree = [];
+    for (const fr of sh.freeRects) {
+      if (!intersects(fr, used)) { nextFree.push(fr); continue; }
+      if (used.x > fr.x) nextFree.push({ x: fr.x, y: fr.y, w: used.x - fr.x, h: fr.h });
+      if (used.x + used.w < fr.x + fr.w) nextFree.push({ x: used.x + used.w, y: fr.y, w: (fr.x + fr.w) - (used.x + used.w), h: fr.h });
+      if (used.y > fr.y) nextFree.push({ x: fr.x, y: fr.y, w: fr.w, h: used.y - fr.y });
+      if (used.y + used.h < fr.y + fr.h) nextFree.push({ x: fr.x, y: used.y + used.h, w: fr.w, h: (fr.y + fr.h) - (used.y + used.h) });
+    }
+    sh.freeRects = pruneFreeRects(nextFree);
+    return true;
+  }
+
   const sheets = [];
   rects.forEach(r => {
     let placed = false;
     for (const sh of sheets) {
-      for (const shelf of sh.shelves) {
-        const orients = [[r.len, r.wid, false]]; if (r.rot && r.len !== r.wid) orients.push([r.wid, r.len, true]);
-        for (const [pw, ph, wasRot] of orients) {
-          const xPos = shelf.curX === 0 ? 0 : shelf.curX + kerf;
-          if (xPos + pw <= usableL && ph <= shelf.height) { sh.placed.push({ x: trim + xPos, y: trim + shelf.y, w: pw, h: ph, label: r.label, color: r.color, rotated: wasRot }); shelf.curX = xPos + pw; placed = true; break; }
-        }
-        if (placed) break;
-      }
-      if (placed) break;
-      const nextY = sh.shelves.length === 0 ? 0 : sh.nextY + kerf;
-      const orients = [[r.len, r.wid, false]]; if (r.rot && r.len !== r.wid) orients.push([r.wid, r.len, true]); orients.sort((a, b) => a[1] - b[1]);
-      for (const [pw, ph, wasRot] of orients) {
-        if (pw <= usableL && nextY + ph <= usableW) { sh.shelves.push({ y: nextY, height: ph, curX: pw }); sh.nextY = nextY + ph; sh.placed.push({ x: trim, y: trim + nextY, w: pw, h: ph, label: r.label, color: r.color, rotated: wasRot }); placed = true; break; }
-      }
-      if (placed) break;
+      if (placeInSheet(sh, r)) { placed = true; break; }
     }
     if (!placed) {
-      const orients = [[r.len, r.wid, false]]; if (r.rot && r.len !== r.wid) orients.push([r.wid, r.len, true]); orients.sort((a, b) => a[1] - b[1]);
-      const [pw, ph, wasRot] = orients.find(([w0, h0]) => w0 <= usableL && h0 <= usableW);
-      sheets.push({ shelves: [{ y: 0, height: ph, curX: pw }], nextY: ph, placed: [{ x: trim, y: trim, w: pw, h: ph, label: r.label, color: r.color, rotated: wasRot }] });
+      const sh = { placed: [], freeRects: [{ x: 0, y: 0, w: usableL, h: usableW }] };
+      placeInSheet(sh, r);
+      sheets.push(sh);
     }
   });
   const totalUsedArea = rects.reduce((s, r) => s + r.area, 0);
@@ -3721,6 +3902,7 @@ function addBOMTemplate() {
 function attachItemDrawing(projId, itemId, event) {
   const file = event.target.files?.[0];
   if (!file) return;
+  // Unlimited drawing upload size enabled
   const reader = new FileReader();
   reader.onload = () => {
     const p = state.projects.find(x => x.id === projId);
@@ -3785,13 +3967,65 @@ function saveItemDeliveryReason(projId, itemId, reason) {
   it.deliveryReason = reason.trim();
   saveState();
 }
-  
+
+
+// ===================== CUSTOM TOP / BOARD MATERIALS MANAGER =====================
+function openBoardMaterialsManagerModal(returnProjId = '', returnItemId = '') {
+  if (!Array.isArray(state.boardMaterials) || !state.boardMaterials.length) {
+    state.boardMaterials = [...BOARD_MATERIALS];
+  }
+  openModal('Manage Top / Board Materials', `
+    <div class="xs muted" style="margin-bottom:10px;">Add, rename, or remove board materials here. Dropdowns across all items update automatically.</div>
+    <div style="display:flex;gap:7px;margin-bottom:12px;">
+      <input class="input" id="newBoardMatInput" placeholder="e.g., XDEMR, Marine Ply, Compact Laminate" />
+      <button class="btn btn-primary" onclick="addBoardMaterial('${returnProjId}','${returnItemId}')">Add</button>
+    </div>
+    <div>
+      ${state.boardMaterials.map((bm, idx) => `
+        <div style="display:flex;gap:6px;margin-bottom:7px;align-items:center;">
+          <input class="input" style="padding:7px 10px;font-size:13px;" id="bmEdit_${idx}" value="${esc(bm)}" />
+          <button class="btn btn-soft btn-sm" onclick="renameBoardMaterial(${idx},'${returnProjId}','${returnItemId}')">Save</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBoardMaterial(${idx},'${returnProjId}','${returnItemId}')">✕</button>
+        </div>
+      `).join('')}
+    </div>
+  `, `${returnProjId ? `<button class="btn btn-primary" onclick="openProjectItemEditor('${returnProjId}','${returnItemId}')">Back to Item</button>` : `<button class="btn btn-primary" onclick="closeModal()">Done</button>`}`);
+}
+
+function addBoardMaterial(returnProjId, returnItemId) {
+  const val = document.getElementById('newBoardMatInput')?.value.trim();
+  if (!val) return showToast('Enter a material name');
+  if (state.boardMaterials.some(m => m.toLowerCase() === val.toLowerCase())) return showToast('Material already exists');
+  state.boardMaterials.push(val);
+  saveState();
+  openBoardMaterialsManagerModal(returnProjId, returnItemId);
+  showToast('Top material added');
+}
+
+function renameBoardMaterial(idx, returnProjId, returnItemId) {
+  const newName = document.getElementById(`bmEdit_${idx}`)?.value.trim();
+  if (!newName) return;
+  const oldName = state.boardMaterials[idx];
+  state.boardMaterials[idx] = newName;
+  state.projects.forEach(p => (p.items || []).forEach(it => (it.panels || []).forEach(pn => { if (pn.material === oldName) pn.material = newName; })));
+  saveState();
+  openBoardMaterialsManagerModal(returnProjId, returnItemId);
+  showToast('Material renamed');
+}
+
+function deleteBoardMaterial(idx, returnProjId, returnItemId) {
+  if (state.boardMaterials.length <= 1) return showToast('Keep at least one material');
+  state.boardMaterials.splice(idx, 1);
+  saveState();
+  openBoardMaterialsManagerModal(returnProjId, returnItemId);
+  showToast('Material removed');
+}
+
 // ===================== GOOGLE SHEET IMPORTER & CAMERA WORK ORDER SCANNER =====================
 async function importProjectsFromGoogleSheet() {
   const scriptUrl = state.driveBackup?.scriptUrl;
   if (!scriptUrl) return showToast('Set your Google Apps Script URL in Toolkit → Backup & App first');
   if (!navigator.onLine) return showToast('Connect to the internet to import from Google Sheet');
-
   const tabName = prompt('Enter Google Sheet tab name (leave blank for the first tab):', '') || '';
   try {
     showToast('Reading work orders from Google Sheet...');
@@ -3801,7 +4035,6 @@ async function importProjectsFromGoogleSheet() {
     if (data.error) return showToast(data.error);
     const list = data.projects || [];
     if (!list.length) return showToast('No work orders found in that Sheet tab');
-
     let addedCount = 0;
     list.forEach(wp => {
       const exists = state.projects.some(p =>
@@ -3809,13 +4042,14 @@ async function importProjectsFromGoogleSheet() {
         (p.orderDate || '') === (wp.orderDate || '')
       );
       if (exists) return;
-      const pid = uid('p');
       const nextNum = String(state.projects.length + 1).padStart(2, '0');
       state.projects.unshift({
-        id: pid,
+        id: uid('p'),
         code: `WO-2612-${nextNum}`,
         client: wp.client || 'Untitled Client',
         address: wp.address || '',
+        contactName: wp.contactName || '',
+        contactPhone: wp.contact || '',
         contact: wp.contact || '',
         orderDate: wp.orderDate || '',
         dueDate: wp.dueDate || '',
@@ -3827,7 +4061,7 @@ async function importProjectsFromGoogleSheet() {
           slNo: it.slNo || (idx + 1),
           modelNo: it.modelNo || '',
           name: it.name || '',
-          ctmz: it.ctmz === 'Y' ? 'Y' : 'NO',
+          ctmz: (it.ctmz === 'Y' || it.ctmz === 'Yes') ? 'Yes' : 'No',
           size: it.size || '',
           frameColour: it.frameColour || '',
           topColour: it.topColour || '',
@@ -3860,22 +4094,19 @@ async function scanWorkOrderPhoto(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
-
   let apiKey = localStorage.getItem('wfx_gemini_api_key') || '';
   if (!apiKey) {
     apiKey = (prompt('Paste your free Google AI Studio (Gemini) API key once to enable photo scanning:') || '').trim();
     if (!apiKey) return;
     localStorage.setItem('wfx_gemini_api_key', apiKey);
   }
-
   const reader = new FileReader();
   reader.onload = async () => {
     try {
       showToast('Scanning work order photo...');
       const base64 = String(reader.result).split(',')[1];
       const promptText = `Extract this furniture work order image into pure JSON ONLY (no markdown fences). Do not guess missing dates, contacts, or rates—leave missing strings as "" and missing rates as 0. Schema:
-{"client":"","address":"","contact":"","orderDate":"YYYY-MM-DD or empty","dueDate":"YYYY-MM-DD or empty","items":[{"slNo":1,"modelNo":"","name":"","ctmz":"Y or NO","size":"","frameColour":"","topColour":"","qty":1,"rate":0,"remarks":""}]}`;
-
+{"client":"","address":"","contact":"","orderDate":"YYYY-MM-DD or empty","dueDate":"YYYY-MM-DD or empty","items":[{"slNo":1,"modelNo":"","name":"","ctmz":"Yes or No","size":"","frameColour":"","topColour":"","qty":1,"rate":0,"remarks":""}]}`;
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3887,13 +4118,14 @@ async function scanWorkOrderPhoto(event) {
       const json = await res.json();
       const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const wp = JSON.parse(rawText);
-
       const nextNum = String(state.projects.length + 1).padStart(2, '0');
       const newProj = {
         id: uid('p'),
         code: `WO-2612-${nextNum}`,
         client: wp.client || 'Scanned Client',
         address: wp.address || '',
+        contactName: '',
+        contactPhone: wp.contact || '',
         contact: wp.contact || '',
         orderDate: wp.orderDate || '',
         dueDate: wp.dueDate || '',
@@ -3905,7 +4137,7 @@ async function scanWorkOrderPhoto(event) {
           slNo: it.slNo || (idx + 1),
           modelNo: it.modelNo || '',
           name: it.name || '',
-          ctmz: it.ctmz === 'Y' ? 'Y' : 'NO',
+          ctmz: (it.ctmz === 'Y' || it.ctmz === 'Yes') ? 'Yes' : 'No',
           size: it.size || '',
           frameColour: it.frameColour || '',
           topColour: it.topColour || '',
@@ -3924,14 +4156,12 @@ async function scanWorkOrderPhoto(event) {
         challans: [],
         snags: []
       };
-
       const ok = await askConfirm(
         'Save Scanned Work Order?',
         `Client: ${newProj.client}\nItems found: ${newProj.items.length}\nDue: ${newProj.dueDate ? fmtDate(newProj.dueDate) : 'Not specified'}`,
         'Save Project'
       );
       if (!ok) return;
-
       state.projects.unshift(newProj);
       saveState();
       renderActiveView();
@@ -3943,7 +4173,7 @@ async function scanWorkOrderPhoto(event) {
   };
   reader.readAsDataURL(file);
 }
-  
+
 // ===================== MODAL & QUICK ADD =====================
 function openModal(title, bodyHtml, footHtml = '') {
   document.getElementById('modalTitle').textContent = title;
