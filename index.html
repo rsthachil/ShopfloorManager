@@ -1590,7 +1590,9 @@ function renderProjects() {
   el.innerHTML = `
     <div class="search-bar">
       <input class="input" id="projectSearchInput" placeholder="Search WO#, school/client, address, item, model..." value="${esc(ui.projectSearch)}" oninput="ui.projectSearch=this.value;renderProjectsList()" />
-      <button class="btn btn-primary" onclick="openProjectCreateModal()">+ Project</button>
+      <button class="btn btn-primary" onclick="openProjectCreateModal()">+ Project</button> <button class="btn btn-soft btn-sm" onclick="importProjectsFromGoogleSheet()">Import Sheet</button>
+<button class="btn btn-accent btn-sm" onclick="document.getElementById('woCamInp').click()">📷 Scan WO</button>
+<input type="file" id="woCamInp" accept="image/*" capture="environment" style="display:none;" onchange="scanWorkOrderPhoto(event)" />
     </div>
     <div class="chip-row" style="margin-bottom:10px;" id="projectStatusChips"></div>
     <div class="cards-grid" id="projectsCardsWrap"></div>
@@ -3719,9 +3721,6 @@ function addBOMTemplate() {
 function attachItemDrawing(projId, itemId, event) {
   const file = event.target.files?.[0];
   if (!file) return;
-  if (file.size > 1.5 * 1024 * 1024) {
-    return showToast('File too large (keep under 1.5 MB so offline sync stays fast)');
-  }
   const reader = new FileReader();
   reader.onload = () => {
     const p = state.projects.find(x => x.id === projId);
@@ -3786,7 +3785,165 @@ function saveItemDeliveryReason(projId, itemId, reason) {
   it.deliveryReason = reason.trim();
   saveState();
 }
+  
+// ===================== GOOGLE SHEET IMPORTER & CAMERA WORK ORDER SCANNER =====================
+async function importProjectsFromGoogleSheet() {
+  const scriptUrl = state.driveBackup?.scriptUrl;
+  if (!scriptUrl) return showToast('Set your Google Apps Script URL in Toolkit → Backup & App first');
+  if (!navigator.onLine) return showToast('Connect to the internet to import from Google Sheet');
 
+  const tabName = prompt('Enter Google Sheet tab name (leave blank for the first tab):', '') || '';
+  try {
+    showToast('Reading work orders from Google Sheet...');
+    const url = `${scriptUrl}?action=import_sheet&tab=${encodeURIComponent(tabName.trim())}&t=${Date.now()}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.error) return showToast(data.error);
+    const list = data.projects || [];
+    if (!list.length) return showToast('No work orders found in that Sheet tab');
+
+    let addedCount = 0;
+    list.forEach(wp => {
+      const exists = state.projects.some(p =>
+        (p.client || '').toLowerCase() === (wp.client || '').toLowerCase() &&
+        (p.orderDate || '') === (wp.orderDate || '')
+      );
+      if (exists) return;
+      const pid = uid('p');
+      const nextNum = String(state.projects.length + 1).padStart(2, '0');
+      state.projects.unshift({
+        id: pid,
+        code: `WO-2612-${nextNum}`,
+        client: wp.client || 'Untitled Client',
+        address: wp.address || '',
+        contact: wp.contact || '',
+        orderDate: wp.orderDate || '',
+        dueDate: wp.dueDate || '',
+        status: 'Active',
+        priority: 'Normal',
+        notes: '',
+        items: (wp.items || []).map((it, idx) => ({
+          id: uid('pi'),
+          slNo: it.slNo || (idx + 1),
+          modelNo: it.modelNo || '',
+          name: it.name || '',
+          ctmz: it.ctmz === 'Y' ? 'Y' : 'NO',
+          size: it.size || '',
+          frameColour: it.frameColour || '',
+          topColour: it.topColour || '',
+          qty: Number(it.qty) || 1,
+          rate: Number(it.rate) || 0,
+          remarks: it.remarks || '',
+          stages: [...DEFAULT_STAGES],
+          stageQty: {},
+          doneQty: 0,
+          panels: [],
+          drawing: null,
+          deliveryStatus: '',
+          deliveryReason: ''
+        })),
+        materialsIssued: [],
+        challans: [],
+        snags: []
+      });
+      addedCount++;
+    });
+    saveState();
+    renderActiveView();
+    showToast(`Imported ${addedCount} new work order(s) from Google Sheet!`);
+  } catch (e) {
+    showToast('Sheet import failed — check Script deployment or access');
+  }
+}
+
+async function scanWorkOrderPhoto(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  let apiKey = localStorage.getItem('wfx_gemini_api_key') || '';
+  if (!apiKey) {
+    apiKey = (prompt('Paste your free Google AI Studio (Gemini) API key once to enable photo scanning:') || '').trim();
+    if (!apiKey) return;
+    localStorage.setItem('wfx_gemini_api_key', apiKey);
+  }
+
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      showToast('Scanning work order photo...');
+      const base64 = String(reader.result).split(',')[1];
+      const promptText = `Extract this furniture work order image into pure JSON ONLY (no markdown fences). Do not guess missing dates, contacts, or rates—leave missing strings as "" and missing rates as 0. Schema:
+{"client":"","address":"","contact":"","orderDate":"YYYY-MM-DD or empty","dueDate":"YYYY-MM-DD or empty","items":[{"slNo":1,"modelNo":"","name":"","ctmz":"Y or NO","size":"","frameColour":"","topColour":"","qty":1,"rate":0,"remarks":""}]}`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64 } }] }],
+          generationConfig: { response_mime_type: 'application/json' }
+        })
+      });
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const wp = JSON.parse(rawText);
+
+      const nextNum = String(state.projects.length + 1).padStart(2, '0');
+      const newProj = {
+        id: uid('p'),
+        code: `WO-2612-${nextNum}`,
+        client: wp.client || 'Scanned Client',
+        address: wp.address || '',
+        contact: wp.contact || '',
+        orderDate: wp.orderDate || '',
+        dueDate: wp.dueDate || '',
+        status: 'Active',
+        priority: 'Normal',
+        notes: '',
+        items: (wp.items || []).map((it, idx) => ({
+          id: uid('pi'),
+          slNo: it.slNo || (idx + 1),
+          modelNo: it.modelNo || '',
+          name: it.name || '',
+          ctmz: it.ctmz === 'Y' ? 'Y' : 'NO',
+          size: it.size || '',
+          frameColour: it.frameColour || '',
+          topColour: it.topColour || '',
+          qty: Number(it.qty) || 1,
+          rate: Number(it.rate) || 0,
+          remarks: it.remarks || '',
+          stages: [...DEFAULT_STAGES],
+          stageQty: {},
+          doneQty: 0,
+          panels: [],
+          drawing: null,
+          deliveryStatus: '',
+          deliveryReason: ''
+        })),
+        materialsIssued: [],
+        challans: [],
+        snags: []
+      };
+
+      const ok = await askConfirm(
+        'Save Scanned Work Order?',
+        `Client: ${newProj.client}\nItems found: ${newProj.items.length}\nDue: ${newProj.dueDate ? fmtDate(newProj.dueDate) : 'Not specified'}`,
+        'Save Project'
+      );
+      if (!ok) return;
+
+      state.projects.unshift(newProj);
+      saveState();
+      renderActiveView();
+      openProjectFolder(newProj.id, 'items');
+      showToast('Scanned work order added!');
+    } catch (e) {
+      showToast('Scan failed — check API key, internet, or photo clarity');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+  
 // ===================== MODAL & QUICK ADD =====================
 function openModal(title, bodyHtml, footHtml = '') {
   document.getElementById('modalTitle').textContent = title;
